@@ -300,3 +300,19 @@ kbd { font-family: var(--mono); font-size: 12px; color: var(--ink); background: 
   .cmp-col + .cmp-col { border-top: 1px solid var(--line); }
   .result-grid { gap: 48px; }
 }
+
+/* ---------- 데이터 기반 렌더링용 추가 ---------- */
+.status-block strong { color: var(--block); } .status-block .status-dot { background: var(--block); }
+.status-error strong { color: var(--text-2); } .status-error .status-dot { background: #7A7A7A; }
+.tl-seg { position: absolute; top: 0; bottom: 0; background: #BDBDBD; }
+.tl-seg.is-current { background: var(--ink); }
+.timeline-labels .tl-mark-label { top: 0; }
+.cmp-col .cmp-meta { font-family: var(--mono); font-size: 12px; color: var(--text-3); }
+.law-row.is-demo small { color: #9E9E9E; }
+.empty-note { padding: 24px 0; color: var(--text-3); font-size: 15px; }
+.empty-state { padding-block: 56px 72px; display: flex; flex-direction: column; gap: 14px; }
+.empty-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: clamp(22px, 2.6vw, 28px); font-weight: 900; letter-spacing: -0.03em; }
+.empty-title kbd { font-size: 16px; padding: 2px 9px; }
+.checklist li.is-fail::before { border-color: var(--block); }
+.checklist li.is-skip { color: var(--text-3); }
+.checklist li.is-skip::before { border: 0; width: 10px; height: 2px; margin: 0 3px; background: #BDBDBD; transform: none; }

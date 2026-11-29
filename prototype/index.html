@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
+  <script defer src="./config.js"></script>
+  <script defer src="./api.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -115,9 +117,7 @@
           </div>
           <div class="law-list">
             <div class="law-list-head"><span>공개 법령</span><span>지원 기간</span></div>
-            <div class="law-row"><strong>국경일에 관한 법률</strong><span>2005. 12. 29. ~ 2026. 11. 19.</span></div>
-            <div class="law-row"><strong>가상 A법 <small>시연용</small></strong><span>2022. 1. 1. ~</span></div>
-            <div class="law-row is-muted"><strong>아동복지법</strong><span>공개 준비 중</span></div>
+            <div id="home-laws"></div>
           </div>
         </div>
       </section>
@@ -135,12 +135,7 @@
                   <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 </span>
               </button>
-              <ul class="listbox" id="law-list" role="listbox" aria-label="법령 선택" tabindex="-1" hidden>
-                <li role="option" id="law-auto" data-value="auto" aria-selected="false"><span class="opt-title">질문에서 찾기</span><span class="opt-note">질문 속 법령명을 자동으로 찾아요</span></li>
-                <li role="option" id="law-holiday" data-value="holiday" aria-selected="true"><span class="opt-title">국경일에 관한 법률</span><span class="opt-note">지원 기간 2005. 12. 29. ~ 2026. 11. 19.</span></li>
-                <li role="option" id="law-demo" data-value="demo" aria-selected="false"><span class="opt-title">가상 A법 <span class="tag">시연용</span></span><span class="opt-note">지원 기간 2022. 1. 1. ~</span></li>
-                <li role="option" id="law-child" data-value="child" aria-selected="false" aria-disabled="true"><span class="opt-title">아동복지법</span><span class="opt-note">공개 준비 중이에요</span></li>
-              </ul>
+              <ul class="listbox" id="law-list" role="listbox" aria-label="법령 선택" tabindex="-1" hidden></ul>
             </div>
             <label class="qb-field qb-question">
               <span class="qb-label">질문</span>
@@ -164,6 +159,11 @@
           <p class="notice"><span class="notice-dot" aria-hidden="true"></span>질문이 바뀌었어요. <strong>Enter</strong>를 누르면 새 질문으로 답해요. 아래는 이전 결과예요.</p>
         </div>
 
+        <div class="container empty-state" id="result-empty">
+          <p class="empty-title">질문을 입력하고 <kbd>Enter</kbd>를 누르면 이곳에 답변이 나와요.</p>
+          <p class="section-lead">기준일을 함께 적으면 그날 시행 중이던 조문으로 답해요. 질문 바의 법령 칸에서 범위를 좁힐 수도 있어요.</p>
+        </div>
+
         <section class="container loading" id="result-loading" aria-label="답변 준비 중" hidden>
           <div class="loading-title"><span class="spinner" aria-hidden="true"></span><p id="loading-title">근거를 확인하고 있어요</p></div>
           <ol class="progress-3" id="progress">
@@ -174,7 +174,7 @@
           <div class="skeleton"><span></span><span></span><span></span></div>
         </section>
 
-        <div class="container result-grid" id="result-pass">
+        <div class="container result-grid" id="result-pass" hidden>
           <article class="result-main">
             <p class="status status-pass"><span class="status-dot" aria-hidden="true"></span><strong>검증 통과 · 공개된 답변</strong><span class="mono muted">PASS</span></p>
             <p class="asked" data-field="asked"></p>
@@ -208,20 +208,29 @@
               <dl class="kv">
                 <div><dt>기준일</dt><dd class="strong" data-field="date"></dd></div>
                 <div><dt>적용 시행본</dt><dd data-field="version"></dd></div>
-                <div><dt>실행 ID</dt><dd class="mono">[run_id]</dd></div>
+                <div><dt>실행 ID</dt><dd class="mono" data-field="run"></dd></div>
               </dl>
             </section>
             <section>
-              <h2 class="side-title">검증 항목 <span class="v-pass">9 / 9</span></h2>
+              <h2 class="side-title">검증 항목 <span class="v-pass" id="check-count"></span></h2>
               <ul class="checklist" id="checklist"></ul>
             </section>
             <p class="fine">법률 자문이 아닌 정보 제공용 답변입니다.</p>
           </aside>
         </div>
 
+        <div class="container result-grid" id="result-error" hidden>
+          <article class="result-main">
+            <p class="status status-error"><span class="status-dot" aria-hidden="true"></span><strong>결과를 확인할 수 없어요</strong><span class="mono muted" id="error-code"></span></p>
+            <h1 class="answer answer-sm" id="error-title">요청을 처리하지 못했어요.</h1>
+            <p class="section-lead" id="error-body"></p>
+            <div class="btn-row"><button type="button" class="btn btn-dark" id="error-retry">같은 질문 다시 보내기</button></div>
+          </article>
+        </div>
+
         <div class="container result-grid" id="result-review" hidden>
           <article class="result-main">
-            <p class="status status-review"><span class="status-dot" aria-hidden="true"></span><strong>검토 필요 · 답변 보류</strong><span class="mono muted">REVIEW</span></p>
+            <p class="status status-review" id="review-status"><span class="status-dot" aria-hidden="true"></span><strong id="review-status-text">검토 필요 · 답변 보류</strong><span class="mono muted" id="review-verdict">REVIEW</span></p>
             <p class="asked" data-field="asked"></p>
             <h1 class="answer answer-sm" data-field="title"></h1>
             <p class="section-lead" data-field="body"></p>
@@ -234,10 +243,7 @@
           <aside class="result-side" aria-label="답할 수 있는 범위">
             <section>
               <h2 class="side-title">지금 답할 수 있는 범위</h2>
-              <dl class="kv kv-stacked">
-                <div><dt>국경일에 관한 법률</dt><dd>기준일 2005. 12. 29. ~ 2026. 11. 19.</dd></div>
-                <div><dt>가상 A법 <small>시연용</small></dt><dd>기준일 2022. 1. 1. 이후</dd></div>
-              </dl>
+              <dl class="kv kv-stacked" id="coverage-list"></dl>
             </section>
             <p class="fine">근거 없이 추측한 답은 보여 주지 않아요.</p>
           </aside>
@@ -252,34 +258,8 @@
         <p class="section-lead">같은 조항이 언제부터 어떻게 바뀌었는지, 기간과 문구를 나란히 봅니다.</p>
       </div>
       <div class="container">
-        <div class="tabs" role="tablist" aria-label="비교할 조항">
-          <button type="button" role="tab" id="tab-holiday" aria-controls="panel-holiday" aria-selected="true">국경일에 관한 법률 제2조 제2호</button>
-          <button type="button" role="tab" id="tab-demo" aria-controls="panel-demo" aria-selected="false" tabindex="-1">가상 A법 지원금 상한 <small>시연용</small></button>
-        </div>
-
-        <section class="cmp-panel" role="tabpanel" id="panel-holiday" aria-labelledby="tab-holiday">
-          <div class="timeline" style="--split: 43%">
-            <div class="timeline-bar"><span class="tl-old"></span><span class="tl-new"></span><span class="tl-mark"></span></div>
-            <div class="timeline-labels"><span>2005. 12. 29.</span><span class="tl-mark-label">2014. 12. 30. 개정 시행</span><span>2026. 11. 19.</span></div>
-          </div>
-          <div class="cmp-cols">
-            <div class="cmp-col"><div class="cmp-head"><strong>이전 시행본</strong><span>~ 2014. 12. 29.</span></div><p class="cmp-text">2. 제헌절 7월 17일</p></div>
-            <div class="cmp-col"><div class="cmp-head"><strong>현행 시행본</strong><span>2014. 12. 30. ~</span></div><p class="cmp-text">2. 제헌절<ins>:</ins> 7월 17일</p></div>
-          </div>
-          <section class="aside-note"><span class="note-line" aria-hidden="true"></span><p>표기 방식만 바뀌었고, 제헌절 날짜는 두 시행본 모두 <strong>7월 17일</strong>입니다. LawCheck는 기준일에 맞는 시행본의 문구를 그대로 인용합니다.</p></section>
-        </section>
-
-        <section class="cmp-panel" role="tabpanel" id="panel-demo" aria-labelledby="tab-demo" hidden>
-          <div class="timeline" style="--split: 50%">
-            <div class="timeline-bar"><span class="tl-old"></span><span class="tl-new"></span><span class="tl-mark"></span></div>
-            <div class="timeline-labels"><span>2022. 1. 1.</span><span class="tl-mark-label">2023. 1. 1. 개정 시행</span><span>계속 시행</span></div>
-          </div>
-          <div class="cmp-cols">
-            <div class="cmp-col"><div class="cmp-head"><strong>v1</strong><span>2022. 1. 1. ~ 2022. 12. 31.</span></div><p class="cmp-text">지원금의 상한은 <del>100만 원</del>으로 한다.</p></div>
-            <div class="cmp-col"><div class="cmp-head"><strong>v2</strong><span>2023. 1. 1. ~</span></div><p class="cmp-text">지원금의 상한은 <ins>200만 원</ins>으로 한다.</p></div>
-          </div>
-          <section class="aside-note"><span class="note-line" aria-hidden="true"></span><p>계약일 2022. 6. 1.이 기준이면 <strong>100만 원</strong>, 신청일 2023. 1. 1.이 기준이면 <strong>200만 원</strong>입니다. 기준일과 다른 시행본을 인용한 답은 차단됩니다.</p></section>
-        </section>
+        <div class="tabs" role="tablist" aria-label="비교할 조항"></div>
+        <div id="cmp-panels"></div>
 
         <div class="btn-row cmp-cta"><button type="button" class="btn btn-dark" data-go="ask">이 조항으로 질문하기</button></div>
       </div>
@@ -293,7 +273,7 @@
       <div class="stack-sm"><strong class="foot-title">데이터</strong><a class="foot-link" href="https://www.law.go.kr/" target="_blank" rel="noopener noreferrer">국가법령정보센터</a><span class="muted">공개 승인된 스냅샷만 사용</span></div>
       <div class="stack-sm"><strong class="foot-title">안내</strong><span class="muted">LawCheck는 법률 자문을 제공하지 않습니다. 중요한 판단은 원문과 전문가 확인을 거치세요.</span></div>
     </div>
-    <div class="container footer-bottom">© 2026 LawCheck</div>
+    <div class="container footer-bottom">© 2026 LawCheck · <span id="data-mode">데이터: 예시 파일(data/laws.json)</span></div>
   </footer>
 </body>
 </html>

@@ -1,0 +1,88 @@
+{
+  "_about": "프로토타입용 예시 데이터. 필드 이름은 팀 API 스키마(LawSummary, ArticleVersion, EffectiveInterval)를 따르고, 값과 ID는 예시다. effective_end는 그 날짜를 포함하지 않는다(다음 시행본 시작일). 국경일법 첫 시행본의 effective_start는 공개 스냅샷의 지원 시작일이며 실제 시행 시작일은 DB 값을 따른다. aliases·keywords·mock_answer는 서버가 없을 때만 쓰는 값이다.",
+  "laws": [
+    {
+      "law_id": "law-001424",
+      "title": "국경일에 관한 법률",
+      "status": "published",
+      "snapshot_id": "kr-001424-a2-20261119-v1",
+      "coverage": { "from": "2005-12-29", "to": "2026-11-19" },
+      "source_url": "https://www.law.go.kr/",
+      "aliases": ["국경일에 관한 법률", "국경일법", "국경일"]
+    },
+    {
+      "law_id": "demo-a",
+      "title": "가상 A법",
+      "status": "demo",
+      "snapshot_id": "demo-snapshot-1",
+      "coverage": { "from": "2022-01-01", "to": null },
+      "source_url": null,
+      "aliases": ["가상 A법", "A법"]
+    },
+    {
+      "law_id": "law-000190",
+      "title": "아동복지법",
+      "status": "pending",
+      "snapshot_id": null,
+      "coverage": null,
+      "source_url": null,
+      "aliases": ["아동복지법"]
+    }
+  ],
+  "articles": [
+    {
+      "article_id": "law-001424-art-2-2",
+      "law_id": "law-001424",
+      "label": "제2조 제2호",
+      "topic": "제헌절",
+      "keywords": ["제헌절"],
+      "versions": [
+        {
+          "article_version_id": "law-001424-art-2-2-mst72262",
+          "validity_id": "law-001424-art-2-2-mst72262-validity-1",
+          "source_document_id": "src-001424-72262",
+          "mst": "72262",
+          "text": "2. 제헌절 7월 17일",
+          "interval": { "effective_start": "2005-12-29", "effective_end": "2014-12-30", "end_status": "KNOWN" },
+          "mock_answer": "제헌절은 7월 17일입니다."
+        },
+        {
+          "article_version_id": "law-001424-art-2-2-mst165523",
+          "validity_id": "law-001424-art-2-2-mst165523-validity-1",
+          "source_document_id": "src-001424-165523",
+          "mst": "165523",
+          "text": "2. 제헌절: 7월 17일",
+          "interval": { "effective_start": "2014-12-30", "effective_end": null, "end_status": "OPEN_CONFIRMED" },
+          "mock_answer": "제헌절은 7월 17일입니다."
+        }
+      ]
+    },
+    {
+      "article_id": "demo-a-support-cap",
+      "law_id": "demo-a",
+      "label": "지원금 상한",
+      "topic": "지원금 상한",
+      "keywords": ["지원금"],
+      "versions": [
+        {
+          "article_version_id": "demo-a-v1",
+          "validity_id": "demo-validity-1",
+          "source_document_id": "demo-source-1",
+          "mst": null,
+          "text": "지원금의 상한은 100만 원으로 한다.",
+          "interval": { "effective_start": "2022-01-01", "effective_end": "2023-01-01", "end_status": "KNOWN" },
+          "mock_answer": "지원금 상한은 100만 원입니다."
+        },
+        {
+          "article_version_id": "demo-a-v2",
+          "validity_id": "demo-validity-2",
+          "source_document_id": "demo-source-2",
+          "mst": null,
+          "text": "지원금의 상한은 200만 원으로 한다.",
+          "interval": { "effective_start": "2023-01-01", "effective_end": null, "end_status": "OPEN_CONFIRMED" },
+          "mock_answer": "지원금 상한은 200만 원입니다."
+        }
+      ]
+    }
+  ]
+}
