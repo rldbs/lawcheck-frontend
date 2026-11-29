@@ -172,6 +172,11 @@ const dayBefore = (v) => {
   d.setUTCDate(d.getUTCDate() - 1);
   return d.toISOString().slice(0, 10);
 };
+const scopeText = (law) => {
+  const s = law.scope || [];
+  if (!s.length) return "";
+  return s.length <= 2 ? s.join(", ") : `${s.slice(0, 2).join(", ")} 외 ${s.length - 2}개 조항`;
+};
 const coverageText = (law) => {
   if (law.coverageText) return law.coverageText;
   if (!law.coverage) return "공개 준비 중";
@@ -262,7 +267,7 @@ const Picker = (() => {
     const items = [{ law_id: "", title: "질문에서 찾기", note: "질문 속 법령명을 자동으로 찾아요", status: "auto" }]
       .concat(laws.map((l) => ({
         law_id: l.law_id, title: l.title, status: l.status,
-        note: l.status === "pending" ? "공개 준비 중이에요" : "지원 기간 " + coverageText(l),
+        note: l.status === "pending" ? "공개 준비 중이에요" : [scopeText(l), "기준일 " + coverageText(l)].filter(Boolean).join(" · "),
       })));
     list.replaceChildren(...items.map((it, i) => {
       const li = document.createElement("li");
@@ -682,7 +687,11 @@ const Compare = (() => {
     row.className = "law-row" + (l.status === "pending" ? " is-muted" : "") + (l.status === "demo" ? " is-demo" : "");
     const name = Object.assign(document.createElement("strong"), { textContent: l.title + " " });
     if (l.status === "demo") name.append(Object.assign(document.createElement("small"), { textContent: "시연용" }));
-    row.append(name, Object.assign(document.createElement("span"), { textContent: coverageText(l) }));
+    const left = document.createElement("div");
+    left.className = "law-name";
+    left.append(name);
+    if (scopeText(l)) left.append(Object.assign(document.createElement("span"), { className: "law-scope", textContent: scopeText(l) }));
+    row.append(left, Object.assign(document.createElement("span"), { textContent: coverageText(l) }));
     return row;
   }));
 
@@ -690,7 +699,7 @@ const Compare = (() => {
     const div = document.createElement("div");
     const dt = Object.assign(document.createElement("dt"), { textContent: l.title + " " });
     if (l.status === "demo") dt.append(Object.assign(document.createElement("small"), { textContent: "시연용" }));
-    div.append(dt, Object.assign(document.createElement("dd"), { textContent: "기준일 " + coverageText(l) }));
+    div.append(dt, Object.assign(document.createElement("dd"), { textContent: [scopeText(l), "기준일 " + coverageText(l)].filter(Boolean).join(" · ") }));
     return div;
   }));
 

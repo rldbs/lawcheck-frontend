@@ -316,3 +316,6 @@ kbd { font-family: var(--mono); font-size: 12px; color: var(--ink); background: 
 .checklist li.is-fail::before { border-color: var(--block); }
 .checklist li.is-skip { color: var(--text-3); }
 .checklist li.is-skip::before { border: 0; width: 10px; height: 2px; margin: 0 3px; background: #BDBDBD; transform: none; }
+
+.law-name { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.law-row .law-scope { font-size: 14px; color: #9E9E9E; }

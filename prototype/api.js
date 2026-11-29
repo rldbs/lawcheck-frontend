@@ -164,10 +164,12 @@ const LawAPI = (() => {
   async function laws() {
     if (cfg.mode === "server") {
       const page = await server("/api/laws?limit=100");
-      return page.items.map((it) => ({ law_id: it.law_id, title: it.title, status: "published", snapshot_id: it.snapshot_id, coverage: null, coverageText: it.coverage }));
+      return page.items.map((it) => ({ law_id: it.law_id, title: it.title, status: "published", snapshot_id: it.snapshot_id, coverage: null, coverageText: it.coverage, scope: [] }));
     }
     const data = await db();
-    return data.laws.map((l) => ({ law_id: l.law_id, title: l.title, status: l.status, snapshot_id: l.snapshot_id, coverage: l.coverage, coverageText: null }));
+    const scopeOf = (lawId) => data.articles.filter((a) => a.law_id === lawId)
+      .map((a) => (a.topic && a.topic !== a.label ? `${a.label}(${a.topic})` : a.label));
+    return data.laws.map((l) => ({ law_id: l.law_id, title: l.title, status: l.status, snapshot_id: l.snapshot_id, coverage: l.coverage, coverageText: null, scope: scopeOf(l.law_id) }));
   }
 
   async function articles() {
