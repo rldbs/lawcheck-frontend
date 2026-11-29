@@ -8,11 +8,12 @@
  *   LawAPI.articles()         → 조항별 시행본 목록    (서버 연결 시: GET /api/articles/{id}/versions)
  *   LawAPI.describeCitation() → 인용을 화면용 이름·기간으로 풀어 줌
  *
- * mock 모드에서는 ./data/laws.json 을 DB처럼 읽고, 서버의 판정 순서를 흉내 내서
+ * createAPI({ dataUrl })로 데이터 묶음마다 하나씩 만든다 (법령: LawAPI, 기업 규정: BizAPI).
+ * mock 모드에서는 dataUrl 의 JSON 파일을 DB처럼 읽고, 서버의 판정 순서를 흉내 내서
  * 팀 API와 같은 모양의 RunResult를 돌려준다. 판정의 정답은 언제나 서버다.
  */
-const LawAPI = (() => {
-  const cfg = Object.assign({ mode: "mock", apiBase: "", token: "" }, window.LAWCHECK_CONFIG || {});
+function createAPI(options) {
+  const cfg = Object.assign({ mode: "mock", apiBase: "", token: "", dataUrl: "./data/laws.json" }, options || {});
   const CHECK_TYPES = [
     "REQUEST/SCOPE", "QUERY_REQUIREMENT_COVERAGE", "EVIDENCE_RESOLUTION", "SOURCE_INTEGRITY",
     "TEMPORAL", "CLAIM_SUPPORT", "CLAIM_COVERAGE", "QUESTION_COMPLETENESS", "APPLICABILITY_SCOPE",
@@ -26,7 +27,7 @@ const LawAPI = (() => {
   let dbPromise = null;
   function db() {
     if (!dbPromise) {
-      dbPromise = fetch("./data/laws.json", { cache: "no-store" })
+      dbPromise = fetch(cfg.dataUrl, { cache: "no-store" })
         .then((r) => {
           if (!r.ok) throw new ApiError("데이터 파일을 읽지 못했어요.", r.status);
           return r.json();
@@ -64,6 +65,10 @@ const LawAPI = (() => {
     }
     for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) found.add(m[0]);
     return Array.from(found);
+  }
+
+  function todayKST() {
+    return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
   }
 
   function runId() {
@@ -109,8 +114,12 @@ const LawAPI = (() => {
     if (!date) {
       const dates = extractDates(q);
       if (dates.length > 1) return withheld("DATE_ROLE_AMBIGUOUS", law.snapshot_id, null, "REQUEST/SCOPE");
-      if (dates.length === 0) return withheld("DATE_UNRESOLVED", law.snapshot_id, null, "REQUEST/SCOPE");
-      date = dates[0];
+      if (dates.length === 0) {
+        if (cfg.defaultDate !== "today") return withheld("DATE_UNRESOLVED", law.snapshot_id, null, "REQUEST/SCOPE");
+        date = todayKST();   // 사내 규정은 날짜가 없으면 오늘 기준으로 답한다
+      } else {
+        date = dates[0];
+      }
     }
 
     // 3) 지원 범위와 그날의 시행본
@@ -194,4 +203,9 @@ const LawAPI = (() => {
   }
 
   return { mode: cfg.mode, ask, laws, articles, describeCitation, ApiError, CHECK_TYPES };
-})();
+}
+
+/* 법령 서비스: config.js 설정을 따른다 */
+const LawAPI = createAPI(Object.assign({ dataUrl: "./data/laws.json" }, window.LAWCHECK_CONFIG || {}));
+/* 기업용(가상 B사): 지금은 예시 파일만 사용. 서버가 생기면 window.LAWCHECK_BIZ_CONFIG로 같은 방식 연결 */
+const BizAPI = createAPI(Object.assign({ dataUrl: "./data/company.json", mode: "mock", defaultDate: "today" }, window.LAWCHECK_BIZ_CONFIG || {}));

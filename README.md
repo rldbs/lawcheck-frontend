@@ -31,6 +31,26 @@ python -m http.server 8000
 
 <img src="docs/screenshots/08-mobile-home.png" alt="모바일 홈" width="260">
 
+## 기업용 (멘토링 반영 · 가상 B사 시연)
+
+같은 엔진을 **회사마다 다른 사내 규정**에 붙인 버전입니다. 홈 상단의 **[기업용]**을 누르면 강조색이 바뀌면서 기업용 공간으로 넘어갑니다.
+
+- **직원 질문**: 승인된 규정 조항으로만 답합니다. 날짜를 비우면 오늘 기준으로 답하고, 개정 전 날짜를 넣으면 그때 판본으로 답합니다. 근거가 없으면 답하지 않고 인사팀 문의로 안내합니다.
+- **관리자 리포트**: 질문 기록을 화면에서 직접 집계해 보여 줍니다.
+  - 이번 달 보고 문장 (복사 가능)
+  - 많이 묻는 주제와 3개월 추이
+  - 규정에 근거가 없는 질문(규정 공백)
+  - 개정 뒤 문의 변화
+- **개인정보**: 이름·사번은 기록하지 않고, 한 달 5건 미만인 주제는 '기타'로 묶습니다.
+
+| 기업용으로 전환 | 기업용 소개 |
+|---|---|
+| ![전환](docs/screenshots/09-biz-reveal.png) | ![기업용 홈](docs/screenshots/10-biz-home.png) |
+| **직원 질문 (재택근무 · 개정 후 판본)** | **관리자 리포트** |
+| ![직원 질문](docs/screenshots/11-biz-ask.png) | ![리포트](docs/screenshots/12-biz-report.png) |
+
+"가상 B사"와 규정 문구, 질문 기록은 모두 시연용으로 만든 데이터입니다. 질문 기록은 `scripts/make_company_questions.py`로 다시 만들 수 있습니다.
+
 ## 구현한 것
 
 - **클릭 지점에서 펼쳐지는 화면 전환**: 누른 위치를 중심으로 강조색 원이 먼저 퍼지고, 다음 화면이 원형으로 열립니다. Web Animations API의 `clip-path`를 사용했습니다. 동작 줄이기 설정 사용자에게는 즉시 전환합니다.
@@ -67,7 +87,12 @@ prototype/
   config.js        데이터 출처 설정 (mock / server)
   api.js           데이터 계층: 법령 목록, 질문 판정, 시행본 조회
   app.js           화면: 전환, 질의 흐름, 리스트박스, 비교 탭 (판정하지 않음)
-  data/laws.json   예시 법령·조항·시행본 데이터 (팀 API 스키마 필드)
+  biz.js           기업용 관리자 리포트 (질문 기록 집계)
+  data/laws.json              예시 법령·조항·시행본 데이터 (팀 API 스키마 필드)
+  data/company.json           가상 B사 사내 규정 (같은 구조)
+  data/company-questions.json 가상 B사 직원 질문 기록 (시연용)
+scripts/
+  make_company_questions.py   질문 기록 예시 데이터 생성
 docs/
   design-system.md   색·글자·컴포넌트·상태·모션 규칙
   data-and-api.md    데이터 파일 구조, 서버로 옮기는 방법

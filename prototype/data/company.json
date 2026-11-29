@@ -1,0 +1,170 @@
+{
+  "_about": "기업용 시연 데이터. '가상 B사'는 실제 회사가 아니며 규정 문구도 시연용으로 만든 것이다. 구조는 법령 데이터(laws.json)와 같아서 같은 엔진(api.js)으로 읽는다. effective_end는 그 날을 포함하지 않는다.",
+  "company": { "name": "가상 B사", "note": "시연용 가상 회사" },
+  "laws": [
+    {
+      "law_id": "b-work",
+      "title": "취업규칙",
+      "status": "published",
+      "snapshot_id": "b-rules-2026-11",
+      "coverage": { "from": "2024-01-01", "to": null },
+      "source_url": null,
+      "aliases": ["취업규칙"]
+    },
+    {
+      "law_id": "b-remote",
+      "title": "재택근무 운영 규정",
+      "status": "published",
+      "snapshot_id": "b-rules-2026-11",
+      "coverage": { "from": "2024-03-01", "to": null },
+      "source_url": null,
+      "aliases": ["재택근무 운영 규정", "재택근무 규정"]
+    },
+    {
+      "law_id": "b-welfare",
+      "title": "복리후생 규정",
+      "status": "published",
+      "snapshot_id": "b-rules-2026-11",
+      "coverage": { "from": "2024-01-01", "to": null },
+      "source_url": null,
+      "aliases": ["복리후생 규정"]
+    },
+    {
+      "law_id": "b-travel",
+      "title": "출장비 규정",
+      "status": "published",
+      "snapshot_id": "b-rules-2026-11",
+      "coverage": { "from": "2024-01-01", "to": null },
+      "source_url": null,
+      "aliases": ["출장비 규정", "여비 규정"]
+    },
+    {
+      "law_id": "b-edu",
+      "title": "교육비 지원 규정",
+      "status": "published",
+      "snapshot_id": "b-rules-2026-11",
+      "coverage": { "from": "2025-01-01", "to": null },
+      "source_url": null,
+      "aliases": ["교육비 지원 규정"]
+    },
+    {
+      "law_id": "b-parking",
+      "title": "주차장 운영 지침",
+      "status": "pending",
+      "snapshot_id": null,
+      "coverage": null,
+      "source_url": null,
+      "aliases": ["주차"]
+    }
+  ],
+  "articles": [
+    {
+      "article_id": "b-work-20",
+      "law_id": "b-work",
+      "label": "제20조",
+      "topic": "연차휴가 신청",
+      "keywords": ["연차", "휴가 신청", "휴가 언제까지"],
+      "versions": [
+        {
+          "article_version_id": "b-work-20-v1",
+          "validity_id": "b-work-20-v1-validity",
+          "source_document_id": "b-src-work-2024",
+          "mst": null,
+          "text": "연차휴가는 사용 예정일 5일 전까지 전자결재로 신청한다.",
+          "interval": { "effective_start": "2024-01-01", "effective_end": "2026-07-01", "end_status": "KNOWN" },
+          "mock_answer": "사용 예정일 5일 전까지 전자결재로 신청하면 됩니다."
+        },
+        {
+          "article_version_id": "b-work-20-v2",
+          "validity_id": "b-work-20-v2-validity",
+          "source_document_id": "b-src-work-2026",
+          "mst": null,
+          "text": "연차휴가는 사용 예정일 3일 전까지 전자결재로 신청한다.",
+          "interval": { "effective_start": "2026-07-01", "effective_end": null, "end_status": "OPEN_CONFIRMED" },
+          "mock_answer": "사용 예정일 3일 전까지 전자결재로 신청하면 됩니다."
+        }
+      ]
+    },
+    {
+      "article_id": "b-remote-4",
+      "law_id": "b-remote",
+      "label": "제4조",
+      "topic": "재택근무",
+      "keywords": ["재택"],
+      "versions": [
+        {
+          "article_version_id": "b-remote-4-v1",
+          "validity_id": "b-remote-4-v1-validity",
+          "source_document_id": "b-src-remote-2024",
+          "mst": null,
+          "text": "재택근무는 주 1회까지 신청할 수 있으며, 팀장의 승인을 받아야 한다.",
+          "interval": { "effective_start": "2024-03-01", "effective_end": "2026-10-01", "end_status": "KNOWN" },
+          "mock_answer": "재택근무는 주 1회까지 신청할 수 있고, 팀장 승인이 필요합니다."
+        },
+        {
+          "article_version_id": "b-remote-4-v2",
+          "validity_id": "b-remote-4-v2-validity",
+          "source_document_id": "b-src-remote-2026",
+          "mst": null,
+          "text": "재택근무는 주 2회까지 신청할 수 있으며, 팀장의 승인을 받아야 한다.",
+          "interval": { "effective_start": "2026-10-01", "effective_end": null, "end_status": "OPEN_CONFIRMED" },
+          "mock_answer": "재택근무는 주 2회까지 신청할 수 있고, 팀장 승인이 필요합니다."
+        }
+      ]
+    },
+    {
+      "article_id": "b-welfare-8",
+      "law_id": "b-welfare",
+      "label": "제8조",
+      "topic": "경조사 휴가",
+      "keywords": ["경조사", "결혼", "장례", "부고"],
+      "versions": [
+        {
+          "article_version_id": "b-welfare-8-v1",
+          "validity_id": "b-welfare-8-v1-validity",
+          "source_document_id": "b-src-welfare-2024",
+          "mst": null,
+          "text": "본인 결혼 5일, 자녀 결혼 1일, 부모·배우자 사망 5일의 경조사 휴가를 준다.",
+          "interval": { "effective_start": "2024-01-01", "effective_end": null, "end_status": "OPEN_CONFIRMED" },
+          "mock_answer": "본인 결혼은 5일, 자녀 결혼은 1일, 부모·배우자 상은 5일의 경조사 휴가가 있습니다."
+        }
+      ]
+    },
+    {
+      "article_id": "b-travel-6",
+      "law_id": "b-travel",
+      "label": "제6조",
+      "topic": "출장 숙박비",
+      "keywords": ["출장", "숙박"],
+      "versions": [
+        {
+          "article_version_id": "b-travel-6-v1",
+          "validity_id": "b-travel-6-v1-validity",
+          "source_document_id": "b-src-travel-2024",
+          "mst": null,
+          "text": "숙박비는 1박 10만 원을 한도로 하되, 서울특별시와 광역시는 12만 원으로 한다.",
+          "interval": { "effective_start": "2024-01-01", "effective_end": null, "end_status": "OPEN_CONFIRMED" },
+          "mock_answer": "숙박비는 1박 10만 원까지, 서울과 광역시는 12만 원까지 지원됩니다."
+        }
+      ]
+    },
+    {
+      "article_id": "b-edu-3",
+      "law_id": "b-edu",
+      "label": "제3조",
+      "topic": "교육비 지원",
+      "keywords": ["교육비", "자기계발", "강의", "수강"],
+      "versions": [
+        {
+          "article_version_id": "b-edu-3-v1",
+          "validity_id": "b-edu-3-v1-validity",
+          "source_document_id": "b-src-edu-2025",
+          "mst": null,
+          "text": "교육비는 1인당 연 100만 원 한도로 지원하며, 미사용 금액은 다음 해로 이월하지 않는다.",
+          "interval": { "effective_start": "2025-01-01", "effective_end": null, "end_status": "OPEN_CONFIRMED" },
+          "mock_answer": "1인당 연 100만 원까지 지원되며, 남은 금액은 다음 해로 넘어가지 않습니다."
+        }
+      ]
+    }
+  ]
+}

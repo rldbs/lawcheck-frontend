@@ -12,19 +12,30 @@
   <script defer src="./config.js"></script>
   <script defer src="./api.js"></script>
   <script defer src="./app.js"></script>
+  <script defer src="./biz.js"></script>
 </head>
 <body>
-  <header class="site-header" id="site-header">
+  <header class="site-header" id="site-header" data-mode="law">
     <div class="container header-row">
-      <button type="button" class="brand" data-go="home" aria-label="LawCheck 홈">LawCheck<span class="brand-dot" aria-hidden="true"></span></button>
-      <nav class="main-nav" aria-label="주 메뉴">
+      <button type="button" class="brand" data-go="home" data-mode-only="law" aria-label="LawCheck 홈">LawCheck<span class="brand-dot" aria-hidden="true"></span></button>
+      <button type="button" class="brand" data-go="biz" data-mode-only="biz" aria-label="LawCheck 기업용 홈">LawCheck<span class="brand-dot brand-dot-biz" aria-hidden="true"></span><span class="brand-badge">기업용</span></button>
+      <nav class="main-nav" aria-label="주 메뉴" data-mode-only="law">
         <button type="button" class="nav-link" data-go="home" data-nav="home">서비스 소개</button>
         <button type="button" class="nav-link" data-go="ask" data-nav="ask">법령 질의</button>
         <button type="button" class="nav-link" data-go="compare" data-nav="compare">시행본 비교</button>
       </nav>
-      <div class="header-actions">
-        <span class="muted-link" title="관리자 화면은 별도 서버에서 제공">관리자</span>
+      <nav class="main-nav" aria-label="기업용 메뉴" data-mode-only="biz">
+        <button type="button" class="nav-link" data-go="biz" data-nav="biz">소개</button>
+        <button type="button" class="nav-link" data-go="biz-ask" data-nav="biz-ask">직원 질문</button>
+        <button type="button" class="nav-link" data-go="biz-report" data-nav="biz-report">관리자 리포트</button>
+      </nav>
+      <div class="header-actions" data-mode-only="law">
+        <button type="button" class="btn btn-outline btn-sm btn-biz" data-go="biz">기업용</button>
         <button type="button" class="btn btn-dark btn-sm" data-go="ask">질문하기</button>
+      </div>
+      <div class="header-actions" data-mode-only="biz">
+        <button type="button" class="muted-link link-btn" data-go="home">일반 서비스로</button>
+        <button type="button" class="btn btn-biz-solid btn-sm" data-go="biz-ask">질문하기</button>
       </div>
     </div>
   </header>
@@ -105,6 +116,22 @@
         </div>
       </section>
 
+      <section class="band band-biz-teaser" aria-labelledby="biz-teaser-title">
+        <div class="container split">
+          <div class="split-text">
+            <span class="kicker kicker-biz">기업용 · 새 방향</span>
+            <h2 id="biz-teaser-title" class="section-title">회사 규정으로 답하고,<br>자주 묻는 질문을 보고합니다.</h2>
+            <p class="section-lead">같은 엔진으로 회사마다 다른 사내 규정을 다룹니다. 직원 질문에는 규정 조항으로 답하고, 쌓인 질문은 관리자가 볼 수 있게 정리합니다.</p>
+            <div class="btn-row"><button type="button" class="btn btn-biz-solid" data-go="biz">기업용 둘러보기 →</button></div>
+          </div>
+          <div class="teaser-report" aria-label="관리자 리포트 미리보기 (가상 B사 예시)">
+            <p class="teaser-label">관리자 리포트 · 가상 B사 예시</p>
+            <ol class="teaser-list" id="teaser-list"></ol>
+            <p class="teaser-gap" id="teaser-gap"></p>
+          </div>
+        </div>
+      </section>
+
       <section class="band band-dark" aria-labelledby="cta-title">
         <div class="container split">
           <div class="stack-md">
@@ -124,131 +151,8 @@
     </section>
 
     <!-- ============ 법령 질의 ============ -->
-    <section class="view" id="view-ask" data-view="ask" aria-label="법령 질의" hidden>
-      <div class="query-wrap">
-        <form class="container stack-sm" id="ask-form" autocomplete="off" novalidate>
-          <div class="query-bar">
-            <div class="qb-law" id="law-picker">
-              <button type="button" class="qb-law-btn" id="law-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="law-list">
-                <span class="qb-label">법령</span>
-                <span class="qb-law-value"><span id="law-label">국경일에 관한 법률</span>
-                  <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                </span>
-              </button>
-              <ul class="listbox" id="law-list" role="listbox" aria-label="법령 선택" tabindex="-1" hidden></ul>
-            </div>
-            <label class="qb-field qb-question">
-              <span class="qb-label">질문</span>
-              <input id="ask-q" maxlength="8000" placeholder="법령에 대해 물어보세요" value="2014년 12월 30일 기준 국경일에 관한 법률 제2조에서 제헌절은 몇 월 며칠인가요?">
-            </label>
-            <label class="qb-field qb-date">
-              <span class="qb-label">기준일</span>
-              <input id="ask-d" type="date" value="2014-12-30">
-            </label>
-            <button type="submit" class="qb-submit" id="ask-submit"><span id="ask-submit-label">질문하기</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v7a4 4 0 0 1-4 4H4"/><path d="m9 10-5 5 5 5"/></svg>
-            </button>
-          </div>
-          <p class="field-error" id="ask-error" role="alert" hidden>질문을 입력해 주세요.</p>
-          <p class="hint"><kbd>Enter</kbd>를 누르거나 질문하기를 누르면 아래에 답변이 나와요. 근거를 찾지 못하면 답 대신 이유를 보여 줘요.</p>
-        </form>
-      </div>
-
-      <div id="result" aria-live="polite">
-        <div class="container" id="edited-notice" hidden>
-          <p class="notice"><span class="notice-dot" aria-hidden="true"></span>질문이 바뀌었어요. <strong>Enter</strong>를 누르면 새 질문으로 답해요. 아래는 이전 결과예요.</p>
-        </div>
-
-        <div class="container empty-state" id="result-empty">
-          <p class="empty-title">질문을 입력하고 <kbd>Enter</kbd>를 누르면 이곳에 답변이 나와요.</p>
-          <p class="section-lead">기준일을 함께 적으면 그날 시행 중이던 조문으로 답해요. 질문 바의 법령 칸에서 범위를 좁힐 수도 있어요.</p>
-        </div>
-
-        <section class="container loading" id="result-loading" aria-label="답변 준비 중" hidden>
-          <div class="loading-title"><span class="spinner" aria-hidden="true"></span><p id="loading-title">근거를 확인하고 있어요</p></div>
-          <ol class="progress-3" id="progress">
-            <li data-step="0"><strong>기준일 확인</strong><span>대기</span></li>
-            <li data-step="1"><strong>그날의 조문 검색</strong><span>대기</span></li>
-            <li data-step="2"><strong>인용 검증</strong><span>대기</span></li>
-          </ol>
-          <div class="skeleton"><span></span><span></span><span></span></div>
-        </section>
-
-        <div class="container result-grid" id="result-pass" hidden>
-          <article class="result-main">
-            <p class="status status-pass"><span class="status-dot" aria-hidden="true"></span><strong>검증 통과 · 공개된 답변</strong><span class="mono muted">PASS</span></p>
-            <p class="asked" data-field="asked"></p>
-            <h1 class="answer" data-field="title"></h1>
-            <section class="evidence">
-              <h2 class="label-sm">근거 조문</h2>
-              <div class="evidence-row">
-                <span class="evidence-law"><span data-field="law"></span><span class="evidence-article" data-field="article"></span></span>
-                <blockquote class="evidence-quote" data-field="quote"></blockquote>
-              </div>
-              <div class="evidence-meta">
-                <span data-field="eff"></span>
-                <span class="mono muted" data-field="snap"></span>
-                <a class="strong-link" data-field="official" href="https://www.law.go.kr/" target="_blank" rel="noopener noreferrer">국가법령정보센터 원문 ↗</a>
-              </div>
-            </section>
-            <section class="aside-note">
-              <span class="note-line" aria-hidden="true"></span>
-              <div class="stack-sm">
-                <p data-field="note"></p>
-                <button type="button" class="text-link" data-go="compare">두 시행본 비교하기 →</button>
-              </div>
-            </section>
-            <div class="btn-row">
-              <button type="button" class="btn btn-outline" id="copy-answer">답변 복사</button>
-            </div>
-          </article>
-          <aside class="result-side" aria-label="답변 기준과 검증">
-            <section>
-              <h2 class="side-title">이 답변의 기준</h2>
-              <dl class="kv">
-                <div><dt>기준일</dt><dd class="strong" data-field="date"></dd></div>
-                <div><dt>적용 시행본</dt><dd data-field="version"></dd></div>
-                <div><dt>실행 ID</dt><dd class="mono" data-field="run"></dd></div>
-              </dl>
-            </section>
-            <section>
-              <h2 class="side-title">검증 항목 <span class="v-pass" id="check-count"></span></h2>
-              <ul class="checklist" id="checklist"></ul>
-            </section>
-            <p class="fine">법률 자문이 아닌 정보 제공용 답변입니다.</p>
-          </aside>
-        </div>
-
-        <div class="container result-grid" id="result-error" hidden>
-          <article class="result-main">
-            <p class="status status-error"><span class="status-dot" aria-hidden="true"></span><strong>결과를 확인할 수 없어요</strong><span class="mono muted" id="error-code"></span></p>
-            <h1 class="answer answer-sm" id="error-title">요청을 처리하지 못했어요.</h1>
-            <p class="section-lead" id="error-body"></p>
-            <div class="btn-row"><button type="button" class="btn btn-dark" id="error-retry">같은 질문 다시 보내기</button></div>
-          </article>
-        </div>
-
-        <div class="container result-grid" id="result-review" hidden>
-          <article class="result-main">
-            <p class="status status-review" id="review-status"><span class="status-dot" aria-hidden="true"></span><strong id="review-status-text">검토 필요 · 답변 보류</strong><span class="mono muted" id="review-verdict">REVIEW</span></p>
-            <p class="asked" data-field="asked"></p>
-            <h1 class="answer answer-sm" data-field="title"></h1>
-            <p class="section-lead" data-field="body"></p>
-            <p class="reason"><span class="muted">사유</span><code class="mono" data-field="code"></code><span data-field="reason"></span></p>
-            <section class="stack-sm">
-              <h2 class="label-md">이렇게 물어보세요</h2>
-              <div class="suggestions" id="suggestions"></div>
-            </section>
-          </article>
-          <aside class="result-side" aria-label="답할 수 있는 범위">
-            <section>
-              <h2 class="side-title">지금 답할 수 있는 범위</h2>
-              <dl class="kv kv-stacked" id="coverage-list"></dl>
-            </section>
-            <p class="fine">근거 없이 추측한 답은 보여 주지 않아요.</p>
-          </aside>
-        </div>
-      </div>
+    <section class="view" id="view-ask" data-view="ask" data-mode="law" aria-label="법령 질의" hidden>
+      <div data-ask-mount="law"></div>
     </section>
 
     <!-- ============ 시행본 비교 ============ -->
@@ -264,7 +168,214 @@
         <div class="btn-row cmp-cta"><button type="button" class="btn btn-dark" data-go="ask">이 조항으로 질문하기</button></div>
       </div>
     </section>
+
+    <!-- ============ 기업용 홈 ============ -->
+    <section class="view view-biz" id="view-biz" data-view="biz" data-mode="biz" aria-label="기업용 소개" hidden>
+      <div class="container hero">
+        <p class="eyebrow"><span class="eyebrow-line eyebrow-line-biz" aria-hidden="true"></span>LawCheck 기업용 · 가상 B사 시연</p>
+        <h1 class="hero-title">직원이 묻는 규정,<br><mark class="mark-biz">답하고 보고</mark>합니다.</h1>
+        <p class="hero-lead">회사마다 규정이 다르고, 인사팀은 같은 질문에 매일 답합니다. LawCheck 기업용은 승인된 사내 규정 조항으로만 답하고, 쌓인 질문을 모아 무엇을 자주 묻는지, 어떤 규정이 비어 있는지 관리자에게 알려 줍니다.</p>
+        <div class="entry-rows">
+          <button type="button" class="entry-row" data-go="biz-ask"><span class="entry-who">직원</span><span class="entry-what"><strong>규정 질문하기</strong><span>재택근무, 연차, 경조사, 출장비처럼 회사 규정에 있는 내용을 물어보세요.</span></span><span class="entry-arrow" aria-hidden="true">→</span></button>
+          <button type="button" class="entry-row" data-go="biz-report"><span class="entry-who">관리자</span><span class="entry-what"><strong>질문 리포트 보기</strong><span>많이 묻는 주제, 답하지 못한 질문, 개정 뒤 문의 변화를 한눈에 봅니다.</span></span><span class="entry-arrow" aria-hidden="true">→</span></button>
+        </div>
+      </div>
+      <section class="band" aria-labelledby="biz-flow-title">
+        <div class="container stack-xl">
+          <h2 id="biz-flow-title" class="section-title">규정을 올리면,<br>질문이 보고서가 됩니다.</h2>
+          <ol class="steps-3">
+            <li><span class="mono muted">1</span><strong>규정 등록과 승인</strong><span>담당자가 승인한 규정 판본만 답변 근거로 씁니다. 개정되면 시행일부터 새 판본으로 답합니다.</span></li>
+            <li><span class="mono muted">2</span><strong>조항으로 답하는 직원 질문</strong><span>답변마다 근거 조항과 시행일을 붙이고, 근거가 없으면 답하지 않고 담당자 문의로 안내합니다.</span></li>
+            <li><span class="mono muted">3</span><strong>관리자 리포트</strong><span>질문을 주제별로 묶어 많이 묻는 것, 늘어난 것, 규정에 없는 것을 보고합니다.</span></li>
+          </ol>
+        </div>
+      </section>
+      <section class="band" aria-labelledby="biz-privacy-title">
+        <div class="container split">
+          <div class="split-text">
+            <span class="kicker kicker-biz">개인정보</span>
+            <h2 id="biz-privacy-title" class="section-title">사람이 아니라<br>주제를 봅니다.</h2>
+          </div>
+          <dl class="verdict-table">
+            <div><dt class="mono">이름·사번</dt><dd>질문 기록에 저장하지 않습니다.</dd></div>
+            <div><dt class="mono">5건 미만</dt><dd>한 달에 5건이 안 되는 주제는 '기타'로 묶어 누가 물었는지 짐작할 수 없게 합니다.</dd></div>
+            <div><dt class="mono">부서별</dt><dd>부서별 집계도 부서당 5건 이상일 때만 보여 줍니다.</dd></div>
+          </dl>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ 기업용 직원 질문 ============ -->
+    <section class="view view-biz" id="view-biz-ask" data-view="biz-ask" data-mode="biz" aria-label="직원 질문" hidden>
+      <div data-ask-mount="biz"></div>
+    </section>
+
+    <!-- ============ 기업용 관리자 리포트 ============ -->
+    <section class="view view-biz" id="view-biz-report" data-view="biz-report" data-mode="biz" aria-label="관리자 리포트" hidden>
+      <div class="container page-head report-head">
+        <div class="stack-sm">
+          <p class="eyebrow"><span class="eyebrow-line eyebrow-line-biz" aria-hidden="true"></span>가상 B사 · 시연용 예시 데이터</p>
+          <h1 class="page-title">질문 리포트</h1>
+        </div>
+        <div class="segmented segmented-biz" role="group" aria-label="보고 기간" id="report-months"></div>
+      </div>
+      <div class="container report">
+        <section class="report-summary" aria-labelledby="summary-title">
+          <h2 id="summary-title" class="label-sm">이번 달 보고</h2>
+          <p class="summary-text" id="report-summary"></p>
+          <div class="btn-row"><button type="button" class="btn btn-outline" id="copy-report">보고 문구 복사</button></div>
+        </section>
+
+        <dl class="kpis" id="report-kpis"></dl>
+
+        <div class="report-grid">
+          <section class="report-block" aria-labelledby="top-title">
+            <div class="block-head"><h2 id="top-title" class="side-title">많이 묻는 주제</h2><span class="block-legend" id="trend-legend"></span></div>
+            <ol class="topic-list" id="report-topics"></ol>
+          </section>
+          <section class="report-block" aria-labelledby="gap-title">
+            <div class="block-head"><h2 id="gap-title" class="side-title">규정에 근거가 없는 질문</h2></div>
+            <p class="fine">답하지 못하고 담당자 문의로 안내한 질문입니다. 규정을 새로 만들거나 고칠 곳을 알려 줍니다.</p>
+            <ol class="gap-list" id="report-gaps"></ol>
+          </section>
+        </div>
+
+        <section class="report-block" aria-labelledby="change-title">
+          <div class="block-head"><h2 id="change-title" class="side-title">개정 뒤 문의 변화</h2></div>
+          <div id="report-changes"></div>
+        </section>
+
+        <p class="fine report-foot">이름·사번은 저장하지 않습니다. 한 달 5건 미만인 주제는 '기타'로 묶어 표시합니다. 숫자는 data/company-questions.json의 질문 기록을 화면에서 직접 집계한 값입니다.</p>
+      </div>
+    </section>
   </main>
+
+  <template id="ask-template">
+      <div class="query-wrap">
+        <form class="container stack-sm" data-role="form" autocomplete="off" novalidate>
+          <div class="query-bar">
+            <div class="qb-law" data-role="law-picker">
+              <button type="button" class="qb-law-btn" data-role="law-btn" aria-haspopup="listbox" aria-expanded="false">
+                <span class="qb-label">{{term}}</span>
+                <span class="qb-law-value"><span data-role="law-label">국경일에 관한 법률</span>
+                  <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </span>
+              </button>
+              <ul class="listbox" data-role="law-list" role="listbox" aria-label="{{term}} 선택" tabindex="-1" hidden></ul>
+            </div>
+            <label class="qb-field qb-question">
+              <span class="qb-label">질문</span>
+              <input data-role="q" maxlength="8000" placeholder="{{placeholder}}" value="{{initial}}">
+            </label>
+            <label class="qb-field qb-date">
+              <span class="qb-label">기준일</span>
+              <input data-role="d" type="date" value="{{initialDate}}">
+            </label>
+            <button type="submit" class="qb-submit" data-role="submit"><span data-role="submit-label">질문하기</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v7a4 4 0 0 1-4 4H4"/><path d="m9 10-5 5 5 5"/></svg>
+            </button>
+          </div>
+          <p class="field-error" data-role="error" role="alert" hidden>질문을 입력해 주세요.</p>
+          <p class="hint"><kbd>Enter</kbd>를 누르거나 질문하기를 누르면 아래에 답변이 나와요. 근거를 찾지 못하면 답 대신 이유를 보여 줘요.</p>
+        </form>
+      </div>
+
+      <div data-role="result" aria-live="polite">
+        <div class="container" data-role="edited-notice" hidden>
+          <p class="notice"><span class="notice-dot" aria-hidden="true"></span>질문이 바뀌었어요. <strong>Enter</strong>를 누르면 새 질문으로 답해요. 아래는 이전 결과예요.</p>
+        </div>
+
+        <div class="container empty-state" data-role="result-empty">
+          <p class="empty-title">질문을 입력하고 <kbd>Enter</kbd>를 누르면 이곳에 답변이 나와요.</p>
+          <p class="section-lead">기준일을 함께 적으면 그날 시행 중이던 조문으로 답해요. 질문 바의 {{term}} 칸에서 범위를 좁힐 수도 있어요.</p>
+        </div>
+
+        <section class="container loading" data-role="result-loading" aria-label="답변 준비 중" hidden>
+          <div class="loading-title"><span class="spinner" aria-hidden="true"></span><p data-role="loading-title">근거를 확인하고 있어요</p></div>
+          <ol class="progress-3" data-role="progress">
+            <li data-step="0"><strong>기준일 확인</strong><span>대기</span></li>
+            <li data-step="1"><strong>그날의 조문 검색</strong><span>대기</span></li>
+            <li data-step="2"><strong>인용 검증</strong><span>대기</span></li>
+          </ol>
+          <div class="skeleton"><span></span><span></span><span></span></div>
+        </section>
+
+        <div class="container result-grid" data-role="result-pass" hidden>
+          <article class="result-main">
+            <p class="status status-pass"><span class="status-dot" aria-hidden="true"></span><strong>검증 통과 · 공개된 답변</strong><span class="mono muted">PASS</span></p>
+            <p class="asked" data-field="asked"></p>
+            <h1 class="answer" data-field="title"></h1>
+            <section class="evidence">
+              <h2 class="label-sm">근거 {{unit}}</h2>
+              <div class="evidence-row">
+                <span class="evidence-law"><span data-field="law"></span><span class="evidence-article" data-field="article"></span></span>
+                <blockquote class="evidence-quote" data-field="quote"></blockquote>
+              </div>
+              <div class="evidence-meta">
+                <span data-field="eff"></span>
+                <span class="mono muted" data-field="snap"></span>
+                <a class="strong-link" data-field="official" href="https://www.law.go.kr/" target="_blank" rel="noopener noreferrer">국가법령정보센터 원문 ↗</a>
+              </div>
+            </section>
+            <section class="aside-note">
+              <span class="note-line" aria-hidden="true"></span>
+              <div class="stack-sm">
+                <p data-field="note"></p>
+                <button type="button" class="text-link" data-role="compare-link" data-go="compare">두 시행본 비교하기 →</button>
+              </div>
+            </section>
+            <div class="btn-row">
+              <button type="button" class="btn btn-outline" data-role="copy-answer">답변 복사</button>
+            </div>
+          </article>
+          <aside class="result-side" aria-label="답변 기준과 검증">
+            <section>
+              <h2 class="side-title">이 답변의 기준</h2>
+              <dl class="kv">
+                <div><dt>기준일</dt><dd class="strong" data-field="date"></dd></div>
+                <div><dt>적용 시행본</dt><dd data-field="version"></dd></div>
+                <div><dt>실행 ID</dt><dd class="mono" data-field="run"></dd></div>
+              </dl>
+            </section>
+            <section>
+              <h2 class="side-title">검증 항목 <span class="v-pass" data-role="check-count"></span></h2>
+              <ul class="checklist" data-role="checklist"></ul>
+            </section>
+            <p class="fine">{{disclaimer}}</p>
+          </aside>
+        </div>
+
+        <div class="container result-grid" data-role="result-error" hidden>
+          <article class="result-main">
+            <p class="status status-error"><span class="status-dot" aria-hidden="true"></span><strong>결과를 확인할 수 없어요</strong><span class="mono muted" data-role="error-code"></span></p>
+            <h1 class="answer answer-sm" data-role="error-title">요청을 처리하지 못했어요.</h1>
+            <p class="section-lead" data-role="error-body"></p>
+            <div class="btn-row"><button type="button" class="btn btn-dark" data-role="error-retry">같은 질문 다시 보내기</button></div>
+          </article>
+        </div>
+
+        <div class="container result-grid" data-role="result-review" hidden>
+          <article class="result-main">
+            <p class="status status-review" data-role="review-status"><span class="status-dot" aria-hidden="true"></span><strong data-role="review-status-text">검토 필요 · 답변 보류</strong><span class="mono muted" data-role="review-verdict">REVIEW</span></p>
+            <p class="asked" data-field="asked"></p>
+            <h1 class="answer answer-sm" data-field="title"></h1>
+            <p class="section-lead" data-field="body"></p>
+            <p class="reason"><span class="muted">사유</span><code class="mono" data-field="code"></code><span data-field="reason"></span></p>
+            <section class="stack-sm">
+              <h2 class="label-md">이렇게 물어보세요</h2>
+              <div class="suggestions" data-role="suggestions"></div>
+            </section>
+          </article>
+          <aside class="result-side" aria-label="답할 수 있는 범위">
+            <section>
+              <h2 class="side-title">지금 답할 수 있는 범위</h2>
+              <dl class="kv kv-stacked" data-role="coverage-list"></dl>
+            </section>
+            <p class="fine">근거 없이 추측한 답은 보여 주지 않아요.</p>
+          </aside>
+        </div>
+      </div>
+  </template>
 
   <footer class="site-footer" id="team">
     <div class="container footer-grid">

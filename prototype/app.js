@@ -3,13 +3,83 @@
 /*
  * LawCheck 프론트엔드 프로토타입
  * - 화면 전환: 클릭한 지점에서 원형으로 펼쳐지는 전환 (Web Animations API)
- * - 법령 질의: LawAPI(api.js)가 돌려준 RunResult를 그대로 그린다.
- *   판정은 하지 않는다. 데이터 출처(예시 파일 / 검증 서버)는 config.js에서 바꾼다.
+ * - 질의 화면: createAsk()로 만든 같은 엔진을 법령(LawAPI)과 기업 규정(BizAPI)에 각각 붙인다.
+ *   화면은 판정하지 않고, api.js가 돌려준 RunResult를 그대로 그린다.
  */
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const Asks = {};   // 화면 이름 → 질의 화면 인스턴스
+
+/* ------------------------------------------------------------------ */
+/* 공통 문구 도우미                                                     */
+/* ------------------------------------------------------------------ */
+const fmtDate = (v) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "");
+  return m ? `${m[1]}. ${Number(m[2])}. ${Number(m[3])}.` : "";
+};
+const dayBefore = (v) => {
+  const d = new Date(v + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+};
+const todayKST = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+const scopeText = (law) => {
+  const s = law.scope || [];
+  if (!s.length) return "";
+  return s.length <= 2 ? s.join(", ") : `${s.slice(0, 2).join(", ")} 외 ${s.length - 2}개 조항`;
+};
+const coverageText = (law) => {
+  if (law.coverageText) return law.coverageText;
+  if (!law.coverage) return "공개 준비 중";
+  return `${fmtDate(law.coverage.from)} ~ ${law.coverage.to ? fmtDate(law.coverage.to) : ""}`.trim();
+};
+const el = (tag, props, ...children) => {
+  const node = Object.assign(document.createElement(tag), props || {});
+  node.append(...children.filter((c) => c != null && c !== ""));
+  return node;
+};
+
+const CHECK_LABELS = {
+  "REQUEST/SCOPE": "요청 범위", QUERY_REQUIREMENT_COVERAGE: "질의 요건 충족", EVIDENCE_RESOLUTION: "근거 확정",
+  SOURCE_INTEGRITY: "원문 무결성", TEMPORAL: "시점 일치", CLAIM_SUPPORT: "주장 근거",
+  CLAIM_COVERAGE: "주장 포괄", QUESTION_COMPLETENESS: "질문 완결성", APPLICABILITY_SCOPE: "적용 범위",
+};
+
+function reasonsFor(term, extraForUnresolved) {
+  return {
+    QUESTION_REQUIREMENTS_UNRESOLVED: {
+      title: "이 질문에는 답할 근거를 찾지 못했어요.",
+      body: extraForUnresolved || `공개 승인된 ${term}에서 근거를 찾은 질문에만 답합니다. 어떤 ${term}의 어떤 내용이 궁금한지, 언제 기준인지 함께 적어 주세요.`,
+      reason: `질문에서 ${term}이나 조항을 특정하지 못했어요.` },
+    DATE_UNRESOLVED: {
+      title: "어느 날짜 기준인지 알려 주세요.",
+      body: "같은 질문이라도 날짜에 따라 근거 조문이 달라질 수 있어요. 기준일 칸에 날짜를 넣거나, 질문에 날짜를 적어 주세요.",
+      reason: "기준일을 정할 수 없어요." },
+    DATE_ROLE_AMBIGUOUS: {
+      title: "질문에 날짜가 여러 개예요.",
+      body: "어느 날짜를 기준으로 볼지 기준일 칸에 하나를 넣어 다시 물어봐 주세요.",
+      reason: "질문 속 날짜 중 무엇이 기준인지 정할 수 없어요." },
+    NO_SUPPORTED_EVIDENCE: {
+      title: "그 날짜에는 답할 근거가 아직 없어요.",
+      body: "선택한 기준일에 공개된 판본이 없어요. 오른쪽의 기준일 범위 안에서 날짜를 골라 다시 물어보세요.",
+      reason: "선택한 기준일에 공개된 근거가 없어요." },
+    TEMPORAL_MISMATCH: {
+      title: "기준일과 맞지 않는 판본을 인용해 답을 막았어요.",
+      body: "그날 시행 중이던 조문으로 다시 확인해야 해요. 기준일을 확인하고 다시 물어보세요.",
+      reason: "기준일과 인용한 판본이 맞지 않아요." },
+    EVIDENCE_WITHDRAWN: {
+      title: "근거가 공개 중지돼 답변을 숨겼어요.",
+      body: "당시에는 통과한 답변이지만 지금은 근거 공개가 중지됐어요. 판정 기록은 보존돼요.",
+      reason: "근거가 공개 중지됐어요." },
+    RETRIEVAL_UNAVAILABLE: {
+      title: "근거 조회가 잠시 실패했어요.",
+      body: "잠시 후 같은 질문을 다시 보내 주세요.",
+      reason: "근거 조회 서비스에 연결하지 못했어요." },
+    _default: { title: "이 질문에는 지금 답을 보여 드릴 수 없어요.", body: "판정 사유를 확인하고 질문이나 기준일을 바꿔 다시 물어보세요.", reason: "" },
+  };
+}
 
 /* ------------------------------------------------------------------ */
 /* 화면 전환                                                           */
@@ -17,7 +87,7 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const Router = (() => {
   const main = $("#views");
   const header = $("#site-header");
-  const views = new Map($$(".view", main).map((el) => [el.dataset.view, el]));
+  const views = new Map($$(".view", main).map((v) => [v.dataset.view, v]));
   let current = "home";
   let busy = false;
   let lastPointer = { x: 0, y: 0, t: 0 };
@@ -26,10 +96,13 @@ const Router = (() => {
     lastPointer = { x: e.clientX, y: e.clientY, t: performance.now() };
   }, true);
 
+  const modeOf = (target) => (views.get(target) && views.get(target).dataset.mode) || "law";
+
   function markNav(target, root = header) {
-    $$("[data-nav]", root).forEach((el) => {
-      if (el.dataset.nav === target) el.setAttribute("aria-current", "page");
-      else el.removeAttribute("aria-current");
+    root.dataset.mode = modeOf(target);
+    $$("[data-nav]", root).forEach((n) => {
+      if (n.dataset.nav === target) n.setAttribute("aria-current", "page");
+      else n.removeAttribute("aria-current");
     });
   }
 
@@ -44,7 +117,7 @@ const Router = (() => {
   }
 
   function showInstant(target) {
-    views.forEach((el, name) => { el.hidden = name !== target; });
+    views.forEach((v, name) => { v.hidden = name !== target; });
     current = target;
     markNav(target);
     window.scrollTo(0, 0);
@@ -52,10 +125,7 @@ const Router = (() => {
 
   function go(target, event, trigger, after) {
     if (!views.has(target) || busy) return;
-    if (target === current) {
-      if (after) after();
-      return;
-    }
+    if (target === current) { if (after) after(); return; }
     try { history.pushState({ view: target }, "", "#" + target); } catch (err) { /* 일부 환경에서는 기록 변경이 막혀 있음 */ }
     if (reduceMotion.matches || !Element.prototype.animate) {
       showInstant(target);
@@ -71,13 +141,11 @@ const Router = (() => {
     const view = views.get(target);
     const placeholder = document.createComment("view");
 
-    const overlay = document.createElement("div");
-    overlay.className = "reveal";
+    const overlay = el("div", { className: "reveal" });
     overlay.setAttribute("aria-hidden", "true");
-    const wave = document.createElement("div");
-    wave.className = "reveal-wave";
-    const sheet = document.createElement("div");
-    sheet.className = "reveal-sheet";
+    const wave = el("div", { className: "reveal-wave" });
+    if (modeOf(target) === "biz") wave.style.background = "var(--biz)";
+    const sheet = el("div", { className: "reveal-sheet" });
     const headerCopy = header.cloneNode(true);
     headerCopy.removeAttribute("id");
     markNav(target, headerCopy);
@@ -96,7 +164,7 @@ const Router = (() => {
 
     sheetAnim.finished.then(() => {
       placeholder.replaceWith(view);
-      views.forEach((el, name) => { el.hidden = name !== target; });
+      views.forEach((v, name) => { v.hidden = name !== target; });
       current = target;
       markNav(target);
       window.scrollTo(0, 0);
@@ -121,15 +189,17 @@ const Router = (() => {
 })();
 
 /* ------------------------------------------------------------------ */
-/* 공통: data-go 버튼                                                  */
+/* 공통: data-go 버튼 (data-question이 있으면 그 화면의 질문으로 바로 실행) */
 /* ------------------------------------------------------------------ */
 document.addEventListener("click", (e) => {
-  const el = e.target.closest("[data-go]");
-  if (!el) return;
+  const btn = e.target.closest("[data-go]");
+  if (!btn) return;
   e.preventDefault();
-  const preset = el.dataset.question ? { q: el.dataset.question, d: el.dataset.date || "" } : null;
-  if (preset) Ask.fill(preset.q, preset.d);
-  Router.go(el.dataset.go, e, el, preset ? () => Ask.run() : null);
+  const target = btn.dataset.go;
+  const ask = Asks[target];
+  const preset = btn.dataset.question && ask;
+  if (preset) ask.fill(btn.dataset.question, btn.dataset.date || "");
+  Router.go(target, e, btn, preset ? () => ask.run() : null);
 });
 
 /* ------------------------------------------------------------------ */
@@ -155,79 +225,21 @@ document.addEventListener("click", (e) => {
   $("#home-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const q = $("#home-q").value.trim() || $("#home-q").placeholder;
-    Ask.fill(q, $("#home-d").value);
-    Router.go("ask", null, e.submitter || $("#home-form .qb-submit"), () => Ask.run());
+    Asks.ask.fill(q, $("#home-d").value);
+    Router.go("ask", null, e.submitter || $("#home-form .qb-submit"), () => Asks.ask.run());
   });
 })();
 
 /* ------------------------------------------------------------------ */
-/* 화면 문구                                                           */
+/* 목록 선택 (법령 / 규정) · 키보드: ↑↓ Enter Space Esc                */
 /* ------------------------------------------------------------------ */
-const fmtDate = (v) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "");
-  return m ? `${m[1]}. ${Number(m[2])}. ${Number(m[3])}.` : "";
-};
-const dayBefore = (v) => {
-  const d = new Date(v + "T00:00:00Z");
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
-};
-const scopeText = (law) => {
-  const s = law.scope || [];
-  if (!s.length) return "";
-  return s.length <= 2 ? s.join(", ") : `${s.slice(0, 2).join(", ")} 외 ${s.length - 2}개 조항`;
-};
-const coverageText = (law) => {
-  if (law.coverageText) return law.coverageText;
-  if (!law.coverage) return "공개 준비 중";
-  return `${fmtDate(law.coverage.from)} ~ ${law.coverage.to ? fmtDate(law.coverage.to) : ""}`.trim();
-};
-
-const CHECK_LABELS = {
-  "REQUEST/SCOPE": "요청 범위", QUERY_REQUIREMENT_COVERAGE: "질의 요건 충족", EVIDENCE_RESOLUTION: "근거 확정",
-  SOURCE_INTEGRITY: "원문 무결성", TEMPORAL: "시점 일치", CLAIM_SUPPORT: "주장 근거",
-  CLAIM_COVERAGE: "주장 포괄", QUESTION_COMPLETENESS: "질문 완결성", APPLICABILITY_SCOPE: "적용 범위",
-};
-
-const REASONS = {
-  QUESTION_REQUIREMENTS_UNRESOLVED: {
-    title: "이 질문에는 답할 근거를 찾지 못했어요.",
-    body: "LawCheck는 공개 승인된 법령에서 근거를 찾은 질문에만 답합니다. 어떤 법의 어떤 내용이 궁금한지, 언제 기준인지 함께 적어 주세요.",
-    reason: "질문에서 법령이나 조항을 특정하지 못했어요." },
-  DATE_UNRESOLVED: {
-    title: "어느 날짜 기준인지 알려 주세요.",
-    body: "같은 질문이라도 날짜에 따라 근거 조문이 달라질 수 있어요. 기준일 칸에 날짜를 넣거나, 질문에 날짜를 적어 주세요.",
-    reason: "기준일을 정할 수 없어요." },
-  DATE_ROLE_AMBIGUOUS: {
-    title: "질문에 날짜가 여러 개예요.",
-    body: "어느 날짜를 기준으로 볼지 기준일 칸에 하나를 넣어 다시 물어봐 주세요.",
-    reason: "질문 속 날짜 중 무엇이 기준인지 정할 수 없어요." },
-  NO_SUPPORTED_EVIDENCE: {
-    title: "그 날짜에는 답할 근거가 아직 없어요.",
-    body: "선택한 기준일에 공개된 시행본이 없어요. 오른쪽의 지원 기간 안에서 날짜를 골라 다시 물어보세요.",
-    reason: "선택한 기준일에 공개된 근거가 없어요." },
-  TEMPORAL_MISMATCH: {
-    title: "기준일과 맞지 않는 시행본을 인용해 답을 막았어요.",
-    body: "그날 시행 중이던 조문으로 다시 확인해야 해요. 기준일을 확인하고 다시 물어보세요.",
-    reason: "기준일과 인용한 시행본이 맞지 않아요." },
-  EVIDENCE_WITHDRAWN: {
-    title: "근거가 공개 중지돼 답변을 숨겼어요.",
-    body: "당시에는 통과한 답변이지만 지금은 근거 공개가 중지됐어요. 판정 기록은 보존돼요.",
-    reason: "근거가 공개 중지됐어요." },
-  RETRIEVAL_UNAVAILABLE: {
-    title: "근거 조회가 잠시 실패했어요.",
-    body: "잠시 후 같은 질문을 다시 보내 주세요.",
-    reason: "근거 조회 서비스에 연결하지 못했어요." },
-};
-const REASON_DEFAULT = { title: "이 질문에는 지금 답을 보여 드릴 수 없어요.", body: "판정 사유를 확인하고 질문이나 기준일을 바꿔 다시 물어보세요.", reason: "" };
-
-/* ------------------------------------------------------------------ */
-/* 법령 선택 리스트박스 (키보드: ↑↓ Enter Space Esc)                    */
-/* ------------------------------------------------------------------ */
-const Picker = (() => {
-  const btn = $("#law-btn");
-  const list = $("#law-list");
-  const label = $("#law-label");
+function createPicker(root, prefix) {
+  const picker = $('[data-role="law-picker"]', root);
+  const btn = $('[data-role="law-btn"]', root);
+  const list = $('[data-role="law-list"]', root);
+  const label = $('[data-role="law-label"]', root);
+  list.id = prefix + "-list";
+  btn.setAttribute("aria-controls", list.id);
   let options = [];
   let active = -1;
   let onChange = () => {};
@@ -263,23 +275,22 @@ const Picker = (() => {
     }
   }
 
-  function setLaws(laws) {
-    const items = [{ law_id: "", title: "질문에서 찾기", note: "질문 속 법령명을 자동으로 찾아요", status: "auto" }]
+  function setLaws(laws, term) {
+    const items = [{ law_id: "", title: "질문에서 찾기", note: `질문 속 ${term} 이름이나 주제로 찾아요`, status: "auto" }]
       .concat(laws.map((l) => ({
         law_id: l.law_id, title: l.title, status: l.status,
         note: l.status === "pending" ? "공개 준비 중이에요" : [scopeText(l), "기준일 " + coverageText(l)].filter(Boolean).join(" · "),
       })));
     list.replaceChildren(...items.map((it, i) => {
-      const li = document.createElement("li");
-      li.id = "law-opt-" + i;
+      const li = el("li", { id: `${prefix}-opt-${i}` });
       li.setAttribute("role", "option");
       li.dataset.value = it.law_id;
       li.dataset.title = it.title;
       li.setAttribute("aria-selected", String(i === 0));
       if (it.status === "pending") li.setAttribute("aria-disabled", "true");
-      const title = Object.assign(document.createElement("span"), { className: "opt-title", textContent: it.title });
-      if (it.status === "demo") title.append(Object.assign(document.createElement("span"), { className: "tag", textContent: "시연용" }));
-      li.append(title, Object.assign(document.createElement("span"), { className: "opt-note", textContent: it.note }));
+      const title = el("span", { className: "opt-title", textContent: it.title });
+      if (it.status === "demo") title.append(el("span", { className: "tag", textContent: "시연용" }));
+      li.append(title, el("span", { className: "opt-note", textContent: it.note }));
       li.addEventListener("click", () => { select(i); close(true); });
       li.addEventListener("mousemove", () => { if (enabled(i)) setActive(i); });
       return li;
@@ -298,7 +309,7 @@ const Picker = (() => {
     else if (e.key === "Tab") { close(false); }
   });
   document.addEventListener("pointerdown", (e) => {
-    if (!list.hidden && !$("#law-picker").contains(e.target)) close(false);
+    if (!list.hidden && !picker.contains(e.target)) close(false);
   });
 
   return {
@@ -307,38 +318,46 @@ const Picker = (() => {
     reset: () => select(0, true),
     onChange: (fn) => { onChange = fn; },
   };
-})();
+}
 
 /* ------------------------------------------------------------------ */
-/* 법령 질의                                                           */
+/* 질의 화면 (법령 / 기업 규정 공용)                                    */
 /* ------------------------------------------------------------------ */
-const Ask = (() => {
-  const form = $("#ask-form");
-  const qInput = $("#ask-q");
-  const dInput = $("#ask-d");
-  const submitBtn = $("#ask-submit");
-  const submitLabel = $("#ask-submit-label");
-  const fieldError = $("#ask-error");
-  const notice = $("#edited-notice");
-  const boxes = { empty: $("#result-empty"), loading: $("#result-loading"), pass: $("#result-pass"), review: $("#result-review"), error: $("#result-error") };
-  const steps = $$("#progress li");
+function createAsk(mount, opt) {
+  // 템플릿 복제 + 문구 채우기
+  const tpl = $("#ask-template").innerHTML;
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  mount.innerHTML = tpl
+    .replaceAll("{{term}}", esc(opt.term)).replaceAll("{{unit}}", esc(opt.unit))
+    .replaceAll("{{placeholder}}", esc(opt.placeholder)).replaceAll("{{initial}}", esc(opt.initial))
+    .replaceAll("{{initialDate}}", esc(opt.initialDate)).replaceAll("{{disclaimer}}", esc(opt.disclaimer));
+  const R = (role) => $(`[data-role="${role}"]`, mount);
+  $$("[data-role]", mount).forEach((n) => { if (!n.id) n.id = `${opt.prefix}-${n.dataset.role}`; });
 
-  const SUGGESTIONS = [
-    { q: "2014년 12월 30일 기준 국경일에 관한 법률 제2조에서 제헌절은 몇 월 며칠인가요?", d: "2014-12-30", meta: "국경일에 관한 법률 · 기준일 2014. 12. 30." },
-    { q: "2022년 6월 1일 가상 A법의 지원금 상한은?", d: "2022-06-01", meta: "가상 A법 · 기준일 2022. 6. 1." },
-    { q: "2023년 1월 1일 가상 A법의 지원금 상한은?", d: "2023-01-01", meta: "가상 A법 · 기준일 2023. 1. 1." },
-  ];
+  const api = opt.api;
+  const REASONS = reasonsFor(opt.term, opt.unresolvedBody);
+  const picker = createPicker(mount, opt.prefix + "-law");
+  const form = R("form");
+  const qInput = R("q");
+  const dInput = R("d");
+  const submitBtn = R("submit");
+  const submitLabel = R("submit-label");
+  const fieldError = R("error");
+  const notice = R("edited-notice");
+  const boxes = { empty: R("result-empty"), loading: R("result-loading"), pass: R("result-pass"), review: R("result-review"), error: R("result-error") };
+  const steps = $$("li", R("progress"));
+  const compareLink = R("compare-link");
+  if (opt.compareView) compareLink.dataset.go = opt.compareView; else compareLink.hidden = true;
 
   let phase = "idle";          // idle | loading | answered | edited
   let seq = 0;
   let stepTimers = [];
-  let lastRequest = null;
 
   function show(name) {
-    Object.entries(boxes).forEach(([k, el]) => { el.hidden = k !== name; el.classList.remove("is-stale"); });
+    Object.entries(boxes).forEach(([k, b]) => { b.hidden = k !== name; b.classList.remove("is-stale"); });
   }
   function setField(box, name, value) {
-    $$(`[data-field="${name}"]`, box).forEach((el) => { el.textContent = value == null ? "" : value; });
+    $$(`[data-field="${name}"]`, box).forEach((n) => { n.textContent = value == null ? "" : value; });
   }
   function enter(box) {
     box.classList.remove("is-entering");
@@ -353,26 +372,22 @@ const Ask = (() => {
     });
   }
   function suggestionButton(s, onClick) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "suggestion";
-    const text = document.createElement("span");
-    text.append(Object.assign(document.createElement("b"), { textContent: s.q }), Object.assign(document.createElement("i"), { textContent: s.meta }));
-    b.append(text);
+    const b = el("button", { type: "button", className: "suggestion" },
+      el("span", null, el("b", { textContent: s.q }), el("i", { textContent: s.meta })));
     b.insertAdjacentHTML("beforeend", '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>');
     b.addEventListener("click", onClick);
     return b;
   }
 
-  /* ---------- 결과 그리기 (app.js의 원래 공개 규칙과 동일) ---------- */
+  /* ---------- 결과 그리기 ---------- */
   async function renderPass(run, request) {
     const box = boxes.pass;
     const c = run.citations[0];
-    const info = await LawAPI.describeCitation(c);
+    const info = await api.describeCitation(c);
     setField(box, "asked", request.question);
     setField(box, "title", run.final_answer);
-    setField(box, "law", info.law ? info.law.title : "인용 조문");
-    setField(box, "article", info.article ? info.article.label : c.article_version_id);
+    setField(box, "law", info.law ? info.law.title : `인용 ${opt.unit}`);
+    setField(box, "article", info.article ? info.article.label + (info.article.topic && opt.showTopic ? ` (${info.article.topic})` : "") : c.article_version_id);
     setField(box, "quote", c.quote);
     setField(box, "eff", c.effective_date ? `시행 ${fmtDate(c.effective_date)}` : "");
     setField(box, "snap", run.provenance && run.provenance.snapshot_id);
@@ -384,17 +399,15 @@ const Ask = (() => {
     if (c.source_url) { link.href = c.source_url; link.textContent = "국가법령정보센터 원문 ↗"; }
 
     let note = "";
-    if (info.prev) note = `${fmtDate(dayBefore(info.version.interval.effective_start))}까지는 이전 시행본 「${info.prev.text}」이 근거였어요.`;
-    else if (info.next) note = `${fmtDate(info.next.interval.effective_start)}부터는 새 시행본 「${info.next.text}」이 근거가 돼요.`;
+    if (info.prev) note = `${fmtDate(dayBefore(info.version.interval.effective_start))}까지는 이전 판본 「${info.prev.text}」이 근거였어요.`;
+    else if (info.next) note = `${fmtDate(info.next.interval.effective_start)}부터는 새 판본 「${info.next.text}」이 근거가 돼요.`;
     setField(box, "note", note);
     $(".aside-note", box).hidden = !note;
 
     const checks = run.checks || [];
-    const passed = checks.filter((k) => k.result === "PASS").length;
-    $("#check-count").textContent = `${passed} / ${checks.length}`;
-    $("#checklist").replaceChildren(...checks.map((k) => {
-      const li = document.createElement("li");
-      li.textContent = CHECK_LABELS[k.check_type] || k.check_type;
+    R("check-count").textContent = `${checks.filter((k) => k.result === "PASS").length} / ${checks.length}`;
+    R("checklist").replaceChildren(...checks.map((k) => {
+      const li = el("li", { textContent: CHECK_LABELS[k.check_type] || k.check_type });
       if (k.result === "FAIL" || k.result === "ERROR") li.className = "is-fail";
       else if (k.result !== "PASS") li.className = "is-skip";
       return li;
@@ -406,39 +419,35 @@ const Ask = (() => {
   function renderWithheld(run, request) {
     const box = boxes.review;
     const code = (run.reason_codes || [])[0] || "";
-    const copy = REASONS[code] || REASON_DEFAULT;
-    const status = $("#review-status");
+    const copy = REASONS[code] || REASONS._default;
+    const status = R("review-status");
     status.classList.remove("status-review", "status-block", "status-error");
-    if (run.verdict === "BLOCK") { status.classList.add("status-block"); $("#review-status-text").textContent = "차단 · 답변 비공개"; }
-    else if (run.verdict === "PASS") { status.classList.add("status-error"); $("#review-status-text").textContent = "현재 공개 보류"; }
-    else { status.classList.add("status-review"); $("#review-status-text").textContent = "검토 필요 · 답변 보류"; }
-    $("#review-verdict").textContent = run.verdict || "";
+    if (run.verdict === "BLOCK") { status.classList.add("status-block"); R("review-status-text").textContent = "차단 · 답변 비공개"; }
+    else if (run.verdict === "PASS") { status.classList.add("status-error"); R("review-status-text").textContent = "현재 공개 보류"; }
+    else { status.classList.add("status-review"); R("review-status-text").textContent = "검토 필요 · 답변 보류"; }
+    R("review-verdict").textContent = run.verdict || "";
     setField(box, "asked", request.question);
     setField(box, "title", copy.title);
     setField(box, "body", copy.body);
     setField(box, "code", code || "—");
     setField(box, "reason", copy.reason);
 
-    const sug = $("#suggestions");
     const options = run.clarification && run.clarification.options;
-    if (options && options.length) {
-      sug.replaceChildren(...options.map((o) => suggestionButton(
-        { q: `${o.role} · ${o.date}`, meta: "이 날짜를 기준으로 다시 확인" },
-        () => run_({ question: request.question, clarification_response: { parent_run_id: run.run_id, clarification_id: run.clarification.clarification_id, option_id: o.option_id } }))));
-    } else {
-      sug.replaceChildren(...SUGGESTIONS.map((s) => suggestionButton(s, () => { fill(s.q, s.d); run(); })));
-    }
+    R("suggestions").replaceChildren(...(options && options.length
+      ? options.map((o) => suggestionButton({ q: `${o.role} · ${o.date}`, meta: "이 날짜를 기준으로 다시 확인" },
+          () => send({ question: request.question, clarification_response: { parent_run_id: run.run_id, clarification_id: run.clarification.clarification_id, option_id: o.option_id } })))
+      : opt.suggestions.map((s) => suggestionButton(s, () => { fill(s.q, s.d); run_(); }))));
     show("review");
     enter(box);
   }
 
   function renderError(err, request) {
     const box = boxes.error;
-    $("#error-code").textContent = err && err.status ? "HTTP " + err.status : "";
-    $("#error-title").textContent = err && err.status === 401 ? "실행 토큰을 확인해 주세요." :
+    R("error-code").textContent = err && err.status ? "HTTP " + err.status : "";
+    R("error-title").textContent = err && err.status === 401 ? "실행 토큰을 확인해 주세요." :
       err && err.status === 403 ? "이 실행에 접근할 권한이 없어요." : "요청을 처리하지 못했어요.";
-    $("#error-body").textContent = (err && err.message) || "연결을 확인한 뒤 다시 시도해 주세요.";
-    $("#error-retry").onclick = () => run_(request);
+    R("error-body").textContent = (err && err.message) || "연결을 확인한 뒤 다시 시도해 주세요.";
+    R("error-retry").onclick = () => send(request);
     show("error");
     enter(box);
   }
@@ -453,9 +462,8 @@ const Ask = (() => {
   }
 
   /* ---------- 요청 ---------- */
-  async function run_(request) {
+  async function send(request) {
     const mine = ++seq;
-    lastRequest = request;
     phase = "loading";
     stepTimers.forEach(clearTimeout);
     fieldError.hidden = true;
@@ -463,13 +471,13 @@ const Ask = (() => {
     submitBtn.disabled = true;
     submitLabel.textContent = "확인 중";
     const d = fmtDate(request.reference_date);
-    $("#loading-title").textContent = (d ? d + " 기준으로 " : "") + "근거를 확인하고 있어요";
+    R("loading-title").textContent = (d ? d + " 기준으로 " : "") + "근거를 확인하고 있어요";
     setStep(0);
     show("loading");
     stepTimers = [setTimeout(() => setStep(1), 650), setTimeout(() => setStep(2), 1300)];
 
     let result, failure;
-    try { result = await LawAPI.ask(request); } catch (err) { failure = err; }
+    try { result = await api.ask(request); } catch (err) { failure = err; }
     if (mine !== seq) return;
     stepTimers.forEach(clearTimeout);
     phase = "answered";
@@ -479,15 +487,15 @@ const Ask = (() => {
     else await render(result, request);
   }
 
-  function run() {
+  function run_() {
     if (phase === "loading") return;
     const question = qInput.value.trim();
     if (!question) { fieldError.hidden = false; qInput.focus(); return; }
     const request = { question };
     if (dInput.value) request.reference_date = dInput.value;
-    const lawId = Picker.selectedId();
+    const lawId = picker.selectedId();
     if (lawId) request.law_ids = [lawId];
-    run_(request);
+    send(request);
   }
 
   function markEdited() {
@@ -501,16 +509,16 @@ const Ask = (() => {
   function fill(q, d) {
     qInput.value = q;
     dInput.value = d || "";
-    Picker.reset();
+    picker.reset();
     markEdited();
   }
 
-  form.addEventListener("submit", (e) => { e.preventDefault(); run(); });
+  form.addEventListener("submit", (e) => { e.preventDefault(); run_(); });
   qInput.addEventListener("input", markEdited);
   dInput.addEventListener("input", markEdited);
-  Picker.onChange(markEdited);
+  picker.onChange(markEdited);
 
-  $("#copy-answer").addEventListener("click", async (e) => {
+  R("copy-answer").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     const box = boxes.pass;
     const text = `${$('[data-field="title"]', box).textContent}\n근거: ${$('[data-field="law"]', box).textContent} ${$('[data-field="article"]', box).textContent} — ${$('[data-field="quote"]', box).textContent}`;
@@ -519,8 +527,24 @@ const Ask = (() => {
     setTimeout(() => { btn.textContent = "답변 복사"; }, 1500);
   });
 
-  return { run, fill, markEdited };
-})();
+  async function loadCatalog() {
+    let laws = [];
+    try { laws = await api.laws(); }
+    catch (err) {
+      R("coverage-list").replaceChildren(el("p", { className: "empty-note", textContent: err.message }));
+      return [];
+    }
+    picker.setLaws(laws, opt.term);
+    R("coverage-list").replaceChildren(...laws.filter((l) => l.status !== "pending").map((l) => {
+      const dt = el("dt", { textContent: l.title + " " });
+      if (l.status === "demo") dt.append(el("small", { textContent: "시연용" }));
+      return el("div", null, dt, el("dd", { textContent: [scopeText(l), "기준일 " + coverageText(l)].filter(Boolean).join(" · ") }));
+    }));
+    return laws;
+  }
+
+  return { run: run_, fill, markEdited, loadCatalog };
+}
 
 /* ------------------------------------------------------------------ */
 /* 시행본 비교 (조항별 시행본 데이터로 그림)                            */
@@ -670,39 +694,46 @@ const Compare = (() => {
 })();
 
 /* ------------------------------------------------------------------ */
-/* 시작: 법령 목록을 불러와 화면 곳곳에 채움                            */
+/* 시작                                                                */
 /* ------------------------------------------------------------------ */
+Asks.ask = createAsk($('[data-ask-mount="law"]'), {
+  api: LawAPI, prefix: "ask", term: "법령", unit: "조문", compareView: "compare",
+  placeholder: "법령에 대해 물어보세요",
+  initial: "2014년 12월 30일 기준 국경일에 관한 법률 제2조에서 제헌절은 몇 월 며칠인가요?",
+  initialDate: "2014-12-30",
+  disclaimer: "법률 자문이 아닌 정보 제공용 답변입니다.",
+  suggestions: [
+    { q: "2014년 12월 30일 기준 국경일에 관한 법률 제2조에서 제헌절은 몇 월 며칠인가요?", d: "2014-12-30", meta: "국경일에 관한 법률 · 기준일 2014. 12. 30." },
+    { q: "2022년 6월 1일 가상 A법의 지원금 상한은?", d: "2022-06-01", meta: "가상 A법 · 기준일 2022. 6. 1." },
+    { q: "2023년 1월 1일 가상 A법의 지원금 상한은?", d: "2023-01-01", meta: "가상 A법 · 기준일 2023. 1. 1." },
+  ],
+});
+
+Asks["biz-ask"] = createAsk($('[data-ask-mount="biz"]'), {
+  api: BizAPI, prefix: "biz", term: "규정", unit: "조항", compareView: null, showTopic: true,
+  placeholder: "회사 규정에 대해 물어보세요",
+  initial: "재택근무 일주일에 몇 번까지 가능해요?",
+  initialDate: todayKST(),
+  disclaimer: "규정 해석이 애매하면 인사팀에 확인하세요. 이름·사번은 기록하지 않아요.",
+  unresolvedBody: "승인된 회사 규정에서 근거를 찾지 못했어요. 이 내용은 인사팀에 문의해 주세요. 이 질문은 관리자 리포트의 '규정에 근거가 없는 질문'에 이름 없이 집계돼요.",
+  suggestions: [
+    { q: "재택근무 일주일에 몇 번까지 가능해요?", d: todayKST(), meta: "재택근무 운영 규정 · 오늘 기준" },
+    { q: "2026년 6월 1일 기준 연차는 며칠 전까지 신청해야 했나요?", d: "2026-06-01", meta: "취업규칙 · 기준일 2026. 6. 1." },
+    { q: "부산 출장 숙박비 한도 얼마예요?", d: todayKST(), meta: "출장비 규정 · 오늘 기준" },
+  ],
+});
+
 (async () => {
-  $("#data-mode").textContent = LawAPI.mode === "server" ? "데이터: 검증 서버" : "데이터: 예시 파일(data/laws.json)";
-  let laws = [];
-  try { laws = await LawAPI.laws(); }
-  catch (err) {
-    $("#home-laws").replaceChildren(Object.assign(document.createElement("p"), { className: "empty-note", textContent: err.message }));
-    $("#coverage-list").replaceChildren(Object.assign(document.createElement("p"), { className: "empty-note", textContent: err.message }));
-  }
-  Picker.setLaws(laws);
-
+  $("#data-mode").textContent = LawAPI.mode === "server" ? "데이터: 검증 서버" : "데이터: 예시 파일(data/*.json)";
+  const laws = await Asks.ask.loadCatalog();
   $("#home-laws").replaceChildren(...laws.map((l) => {
-    const row = document.createElement("div");
-    row.className = "law-row" + (l.status === "pending" ? " is-muted" : "") + (l.status === "demo" ? " is-demo" : "");
-    const name = Object.assign(document.createElement("strong"), { textContent: l.title + " " });
-    if (l.status === "demo") name.append(Object.assign(document.createElement("small"), { textContent: "시연용" }));
-    const left = document.createElement("div");
-    left.className = "law-name";
-    left.append(name);
-    if (scopeText(l)) left.append(Object.assign(document.createElement("span"), { className: "law-scope", textContent: scopeText(l) }));
-    row.append(left, Object.assign(document.createElement("span"), { textContent: coverageText(l) }));
-    return row;
+    const name = el("strong", { textContent: l.title + " " });
+    if (l.status === "demo") name.append(el("small", { textContent: "시연용" }));
+    const left = el("div", { className: "law-name" }, name, scopeText(l) ? el("span", { className: "law-scope", textContent: scopeText(l) }) : null);
+    return el("div", { className: "law-row" + (l.status === "pending" ? " is-muted" : "") + (l.status === "demo" ? " is-demo" : "") },
+      left, el("span", { textContent: coverageText(l) }));
   }));
-
-  $("#coverage-list").replaceChildren(...laws.filter((l) => l.status !== "pending").map((l) => {
-    const div = document.createElement("div");
-    const dt = Object.assign(document.createElement("dt"), { textContent: l.title + " " });
-    if (l.status === "demo") dt.append(Object.assign(document.createElement("small"), { textContent: "시연용" }));
-    div.append(dt, Object.assign(document.createElement("dd"), { textContent: [scopeText(l), "기준일 " + coverageText(l)].filter(Boolean).join(" · ") }));
-    return div;
-  }));
-
+  await Asks["biz-ask"].loadCatalog();
   Compare.load();
-  if (Router.current === "ask") Ask.run();
+  if (Asks[Router.current]) Asks[Router.current].run();
 })();
