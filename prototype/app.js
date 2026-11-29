@@ -62,8 +62,8 @@ function reasonsFor(term, extraForUnresolved) {
       body: "어느 날짜를 기준으로 볼지 기준일 칸에 하나를 넣어 다시 물어봐 주세요.",
       reason: "질문 속 날짜 중 무엇이 기준인지 정할 수 없어요." },
     NO_SUPPORTED_EVIDENCE: {
-      title: "그 날짜에는 답할 근거가 아직 없어요.",
-      body: "선택한 기준일에 공개된 판본이 없어요. 오른쪽의 기준일 범위 안에서 날짜를 골라 다시 물어보세요.",
+      title: "그 날짜에는 답할 근거가 없어요.",
+      body: "선택한 기준일의 판본에서 이 내용의 근거를 찾지 못했어요. 그때는 해당 내용이 없었거나, 공개된 기준일 범위 밖일 수 있어요. 오른쪽의 범위를 확인하고 다시 물어보세요.",
       reason: "선택한 기준일에 공개된 근거가 없어요." },
     TEMPORAL_MISMATCH: {
       title: "기준일과 맞지 않는 판본을 인용해 답을 막았어요.",
@@ -393,14 +393,29 @@ function createAsk(mount, opt) {
     setField(box, "snap", run.provenance && run.provenance.snapshot_id);
     setField(box, "run", run.run_id);
     setField(box, "date", fmtDate(run.reference_date || request.reference_date) || "질문에서 찾음");
-    setField(box, "version", c.effective_date ? `${fmtDate(c.effective_date)} 시행` : c.article_version_id);
+    const promul = info.version && info.version.promulgation ? " · " + info.version.promulgation.replace(/\s*\(.*\)$/, "") : "";
+    setField(box, "version", (c.effective_date ? `${fmtDate(c.effective_date)} 시행` : c.article_version_id) + promul);
     const link = $('[data-field="official"]', box);
     link.hidden = !c.source_url;
     if (c.source_url) { link.href = c.source_url; link.textContent = "국가법령정보센터 원문 ↗"; }
 
     let note = "";
-    if (info.prev) note = `${fmtDate(dayBefore(info.version.interval.effective_start))}까지는 이전 판본 「${info.prev.text}」이 근거였어요.`;
-    else if (info.next) note = `${fmtDate(info.next.interval.effective_start)}부터는 새 판본 「${info.next.text}」이 근거가 돼요.`;
+    if (info.fact && info.fact.general && (info.prev || info.next)) {
+      // 목록형 답(예: 국경일 종류)은 조문 전체 대신 답이 같은지만 알려 준다
+      const other = info.prev ? info.prevAnswer : info.nextAnswer;
+      const edge = info.prev ? `${fmtDate(dayBefore(info.version.interval.effective_start))}까지의 이전 판본` : `${fmtDate(info.next.interval.effective_start)}부터의 새 판본`;
+      note = other === run.final_answer ? `${edge}도 내용은 같고 표기만 달라요.` : `${edge}에서는 「${other || "해당 내용 없음"}」이었어요.`;
+    } else if (info.prev) {
+      const until = fmtDate(dayBefore(info.version.interval.effective_start));
+      note = !info.prevQuote ? `${until}까지의 이전 판본에는 이 내용이 없었어요.`
+        : info.prevQuote === c.quote ? `${until}까지의 이전 판본도 문구가 같아요.`
+        : `${until}까지는 이전 판본 「${info.prevQuote}」이 근거였어요.`;
+    } else if (info.next) {
+      const from = fmtDate(info.next.interval.effective_start);
+      note = !info.nextQuote ? `${from}부터의 새 판본에는 이 내용이 없어요.`
+        : info.nextQuote === c.quote ? `${from}부터의 새 판본도 문구가 같아요.`
+        : `${from}부터는 새 판본 「${info.nextQuote}」이 근거가 돼요.`;
+    }
     setField(box, "note", note);
     $(".aside-note", box).hidden = !note;
 
@@ -573,6 +588,29 @@ const Compare = (() => {
     return p;
   }
 
+  /* 여러 줄 조문(각 호)은 줄마다 비교한다 */
+  function compareTexts(a, b) {
+    const la = a.split("\n"), lb = b.split("\n");
+    const multi = la.length > 1 || lb.length > 1;
+    const oldP = el("p", { className: "cmp-text" + (multi ? " cmp-multi" : "") });
+    const newP = el("p", { className: "cmp-text" + (multi ? " cmp-multi" : "") });
+    const changes = [];
+    for (let i = 0; i < Math.max(la.length, lb.length); i++) {
+      const x = la[i] || "", y = lb[i] || "";
+      const d = wordDiff(x, y);
+      const line = (pre, mid, post, tag) => {
+        const s = el("span", { className: "cmp-line" }, pre);
+        if (mid) s.append(el(tag, { textContent: mid }));
+        s.append(post);
+        return s;
+      };
+      oldP.append(line(d.pre, d.oldMid, d.post, "del"));
+      newP.append(line(d.pre, d.newMid, d.post, "ins"));
+      if (x !== y) changes.push({ from: x, to: y, oldMid: d.oldMid, newMid: d.newMid });
+    }
+    return { oldP, newP, changes };
+  }
+
   function panel(article, index) {
     const law = article.law;
     const vs = article.versions;
@@ -614,16 +652,15 @@ const Compare = (() => {
     const labels = document.createElement("div");
     labels.className = "timeline-labels";
     labels.append(Object.assign(document.createElement("span"), { textContent: fmtDate(startDate) }));
-    vs.slice(1).forEach((v) => {
-      const l = Object.assign(document.createElement("span"), { className: "tl-mark-label", textContent: `${fmtDate(v.interval.effective_start)} 개정 시행` });
+    vs.slice(1).forEach((v, k) => {
+      const l = Object.assign(document.createElement("span"), { className: "tl-mark-label" + (vs.length > 2 && k % 2 === 0 ? " is-low" : ""), textContent: vs.length > 2 ? fmtDate(v.interval.effective_start) : `${fmtDate(v.interval.effective_start)} 개정 시행` });
       l.style.left = pos(v.interval.effective_start) + "%";
       labels.append(l);
     });
     labels.append(Object.assign(document.createElement("span"), { textContent: law.coverage && law.coverage.to ? fmtDate(law.coverage.to) : "계속 시행" }));
     tl.append(bar, labels);
 
-    // 나란히 비교
-    const diff = wordDiff(prev.text, cur.text);
+    // 나란히 비교 (판본이 셋 이상이면 비교할 두 판본을 고른다)
     const cols = document.createElement("div");
     cols.className = "cmp-cols";
     const col = (title, v, textEl) => {
@@ -637,17 +674,44 @@ const Compare = (() => {
       c.append(head, textEl, Object.assign(document.createElement("span"), { className: "cmp-meta", textContent: v.mst ? "MST " + v.mst : v.article_version_id }));
       return c;
     };
-    cols.append(col("이전 시행본", prev, textWith(diff.pre, diff.oldMid, diff.post, "del")),
-                col("현행 시행본", cur, textWith(diff.pre, diff.newMid, diff.post, "ins")));
-
-    // 요약
     const note = document.createElement("section");
     note.className = "aside-note";
-    note.innerHTML = '<span class="note-line" aria-hidden="true"></span>';
-    const changed = diff.oldMid && diff.newMid ? `「${diff.oldMid}」 → 「${diff.newMid}」` : diff.newMid ? `「${diff.newMid}」 추가` : `「${diff.oldMid}」 삭제`;
-    note.append(Object.assign(document.createElement("p"), { textContent: `바뀐 부분: ${changed} · ${fmtDate(cur.interval.effective_start)}부터 시행. 기준일이 그 전이면 이전 시행본을 인용해요.` }));
+    const noteText = el("p");
+    note.append(el("span", { className: "note-line" }), noteText);
+    note.firstChild.setAttribute("aria-hidden", "true");
 
-    sec.append(tl, cols, note);
+    function showPair(i) {
+      const a = vs[i - 1], b = vs[i];
+      const cmp = compareTexts(a.text, b.text);
+      cols.replaceChildren(col(i === vs.length - 1 ? "이전 시행본" : "앞 시행본", a, cmp.oldP),
+        col(i === vs.length - 1 ? "현행 시행본" : "다음 시행본", b, cmp.newP));
+      const when = `${fmtDate(b.interval.effective_start)}부터 시행`;
+      if (!cmp.changes.length) {
+        noteText.textContent = `이 조문의 문구는 바뀌지 않았어요. 법률의 다른 부분이 개정되면서 ${when}되는 새 판본이 나왔어요. 기준일에 맞는 판본을 인용해요.`;
+      } else {
+        const ex = cmp.changes.find((c) => c.oldMid || c.newMid) || cmp.changes[0];
+        const what = ex.oldMid && ex.newMid ? `「${ex.oldMid}」 → 「${ex.newMid}」` : ex.newMid ? `「${ex.newMid}」 추가` : `「${ex.oldMid}」 삭제`;
+        noteText.textContent = `바뀐 줄 ${cmp.changes.length}개 (예: ${what}) · ${when}. 기준일이 그 전이면 앞 판본을 인용해요.`;
+      }
+      $$(".pair-btn", sec).forEach((btn) => btn.setAttribute("aria-pressed", String(Number(btn.dataset.pair) === i)));
+    }
+
+    const parts = [tl];
+    if (vs.length > 2) {
+      const pairs = el("div", { className: "segmented pair-picker" });
+      pairs.setAttribute("role", "group");
+      pairs.setAttribute("aria-label", "비교할 두 판본");
+      for (let i = 1; i < vs.length; i++) {
+        const btn = el("button", { type: "button", className: "pair-btn", textContent: `${vs[i - 1].interval.effective_start.slice(0, 4)} → ${vs[i].interval.effective_start.slice(0, 4)}` });
+        btn.dataset.pair = String(i);
+        btn.addEventListener("click", () => showPair(i));
+        pairs.append(btn);
+      }
+      parts.push(el("div", { className: "pair-row" }, el("span", { className: "fine", textContent: "비교할 판본" }), pairs));
+    }
+    parts.push(cols, note);
+    sec.append(...parts);
+    showPair(vs.length - 1);
     return sec;
   }
 
@@ -704,8 +768,8 @@ Asks.ask = createAsk($('[data-ask-mount="law"]'), {
   disclaimer: "법률 자문이 아닌 정보 제공용 답변입니다.",
   suggestions: [
     { q: "2014년 12월 30일 기준 국경일에 관한 법률 제2조에서 제헌절은 몇 월 며칠인가요?", d: "2014-12-30", meta: "국경일에 관한 법률 · 기준일 2014. 12. 30." },
-    { q: "2022년 6월 1일 가상 A법의 지원금 상한은?", d: "2022-06-01", meta: "가상 A법 · 기준일 2022. 6. 1." },
-    { q: "2023년 1월 1일 가상 A법의 지원금 상한은?", d: "2023-01-01", meta: "가상 A법 · 기준일 2023. 1. 1." },
+    { q: "2014년 11월 19일 기준 아동복지법상 어린이날은 언제인가요?", d: "2014-11-19", meta: "아동복지법 제6조 · 기준일 2014. 11. 19." },
+    { q: "2013년 10월 31일 기준 장애인의 날은 언제인가요?", d: "2013-10-31", meta: "장애인복지법 제14조 · 기준일 2013. 10. 31." },
   ],
 });
 
@@ -724,7 +788,7 @@ Asks["biz-ask"] = createAsk($('[data-ask-mount="biz"]'), {
 });
 
 (async () => {
-  $("#data-mode").textContent = LawAPI.mode === "server" ? "데이터: 검증 서버" : "데이터: 예시 파일(data/*.json)";
+  $("#data-mode").textContent = LawAPI.mode === "server" ? "법령 데이터: 검증 서버" : "법령 데이터: 팀 수집 자료 변환본(data/laws.json) · 기업용: 시연용 예시";
   const laws = await Asks.ask.loadCatalog();
   $("#home-laws").replaceChildren(...laws.map((l) => {
     const name = el("strong", { textContent: l.title + " " });

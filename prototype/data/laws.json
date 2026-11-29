@@ -1,88 +1,508 @@
 {
-  "_about": "프로토타입용 예시 데이터. 필드 이름은 팀 API 스키마(LawSummary, ArticleVersion, EffectiveInterval)를 따르고, 값과 ID는 예시다. effective_end는 그 날짜를 포함하지 않는다(다음 시행본 시작일). 국경일법 첫 시행본의 effective_start는 공개 스냅샷의 지원 시작일이며 실제 시행 시작일은 DB 값을 따른다. aliases·keywords·mock_answer는 서버가 없을 때만 쓰는 값이다.",
-  "laws": [
+ "_about": "팀 저장소의 국가법령정보센터 수집 자료(backend/app/ingestion)를 scripts/build_laws_from_team.py로 변환한 데이터. 조문 본문·시행일은 팀 로더 결과 그대로다. effective_end와 원본 coverage_to는 그 날을 포함하지 않으며, coverage.to는 포함하는 마지막 날이다. facts는 서버 없이 시연할 때만 쓰는 값이고 '가상 A법'은 시연용 가상 법령이다.",
+ "generated_from": "team ingestion loaders",
+ "laws": [
+  {
+   "law_id": "law-001424",
+   "title": "국경일에 관한 법률",
+   "status": "published",
+   "snapshot_id": null,
+   "coverage": {
+    "from": "1949-10-01",
+    "to": "2026-11-19"
+   },
+   "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsId=001424",
+   "aliases": [
+    "국경일에 관한 법률",
+    "국경일법",
+    "국경일"
+   ]
+  },
+  {
+   "law_id": "law-000190",
+   "title": "아동복지법",
+   "status": "published",
+   "snapshot_id": null,
+   "coverage": {
+    "from": "2014-09-29",
+    "to": "2014-11-19"
+   },
+   "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsId=000190",
+   "aliases": [
+    "아동복지법"
+   ]
+  },
+  {
+   "law_id": "law-000187",
+   "title": "장애인복지법",
+   "status": "published",
+   "snapshot_id": null,
+   "coverage": {
+    "from": "2013-04-23",
+    "to": "2013-10-31"
+   },
+   "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsId=000187",
+   "aliases": [
+    "장애인복지법"
+   ]
+  },
+  {
+   "law_id": "demo-a",
+   "title": "가상 A법",
+   "status": "demo",
+   "snapshot_id": "demo-snapshot-1",
+   "coverage": {
+    "from": "2022-01-01",
+    "to": null
+   },
+   "source_url": null,
+   "aliases": [
+    "가상 A법",
+    "A법"
+   ]
+  }
+ ],
+ "articles": [
+  {
+   "article_id": "law-001424-art-2",
+   "law_id": "law-001424",
+   "label": "제2조",
+   "topic": "국경일의 종류",
+   "keywords": [
+    "3.1절",
+    "3ㆍ1절",
+    "3·1절",
+    "국경일법",
+    "제헌절",
+    "개천절",
+    "삼일절",
+    "국경일",
+    "한글날",
+    "광복절",
+    "31절"
+   ],
+   "versions": [
     {
-      "law_id": "law-001424",
-      "title": "국경일에 관한 법률",
-      "status": "published",
-      "snapshot_id": "kr-001424-a2-20261119-v1",
-      "coverage": { "from": "2005-12-29", "to": "2026-11-19" },
-      "source_url": "https://www.law.go.kr/",
-      "aliases": ["국경일에 관한 법률", "국경일법", "국경일"]
+     "article_version_id": "law-001424-art-2-4167-19491001",
+     "validity_id": "law-001424-art-2-4167-19491001-validity-1",
+     "source_document_id": "src-001424-4167-19491001-a0c4721cc245",
+     "mst": "4167",
+     "source_url": "https://www.law.go.kr/LSW/lsInfoR.do?ancYnChk=0&chrClsCd=010202&efYd=19491001&lsiSeq=4167&urlMode=lsInfoR",
+     "promulgation": "법률 제53호 (1949-10-01)",
+     "text": "제2조 국경일은 좌와 같다. 3ㆍ1절 3월 1일 제헌절 7월 17일 광복절 8월 15일 개천절 10월 3일",
+     "interval": {
+      "effective_start": "1949-10-01",
+      "effective_end": "2005-12-29",
+      "end_status": "KNOWN"
+     },
+     "facts": [
+      {
+       "key": "3·1절",
+       "aliases": [
+        "3·1절",
+        "3ㆍ1절",
+        "3.1절",
+        "삼일절",
+        "31절"
+       ],
+       "answer": "3·1절은 3월 1일입니다.",
+       "quote": "3ㆍ1절 3월 1일"
+      },
+      {
+       "key": "제헌절",
+       "aliases": [
+        "제헌절"
+       ],
+       "answer": "제헌절은 7월 17일입니다.",
+       "quote": "제헌절 7월 17일"
+      },
+      {
+       "key": "광복절",
+       "aliases": [
+        "광복절"
+       ],
+       "answer": "광복절은 8월 15일입니다.",
+       "quote": "광복절 8월 15일"
+      },
+      {
+       "key": "개천절",
+       "aliases": [
+        "개천절"
+       ],
+       "answer": "개천절은 10월 3일입니다.",
+       "quote": "개천절 10월 3일"
+      },
+      {
+       "key": "국경일 목록",
+       "general": true,
+       "aliases": [
+        "국경일"
+       ],
+       "answer": "국경일은 3·1절, 제헌절, 광복절, 개천절입니다.",
+       "quote": "제2조 국경일은 좌와 같다. 3ㆍ1절 3월 1일 제헌절 7월 17일 광복절 8월 15일 개천절 10월 3일"
+      }
+     ]
     },
     {
-      "law_id": "demo-a",
-      "title": "가상 A법",
-      "status": "demo",
-      "snapshot_id": "demo-snapshot-1",
-      "coverage": { "from": "2022-01-01", "to": null },
-      "source_url": null,
-      "aliases": ["가상 A법", "A법"]
+     "article_version_id": "law-001424-art-2-72262-20051229",
+     "validity_id": "law-001424-art-2-72262-20051229-validity-1",
+     "source_document_id": "src-001424-72262-20051229-cc08297d8d32",
+     "mst": "72262",
+     "source_url": "https://www.law.go.kr/LSW/lsInfoR.do?ancYnChk=0&chrClsCd=010202&efYd=20051229&lsiSeq=72262&urlMode=lsInfoR",
+     "promulgation": "법률 제7771호 (2005-12-29)",
+     "text": "제2조 국경일은 다음 각 호와 같다.\n1. 3ㆍ1절 3월 1일\n2. 제헌절 7월 17일\n3. 광복절 8월 15일\n4. 개천절 10월 3일\n5. 한글날 10월 9일",
+     "interval": {
+      "effective_start": "2005-12-29",
+      "effective_end": "2014-12-30",
+      "end_status": "KNOWN"
+     },
+     "facts": [
+      {
+       "key": "3·1절",
+       "aliases": [
+        "3·1절",
+        "3ㆍ1절",
+        "3.1절",
+        "삼일절",
+        "31절"
+       ],
+       "answer": "3·1절은 3월 1일입니다.",
+       "quote": "1. 3ㆍ1절 3월 1일"
+      },
+      {
+       "key": "제헌절",
+       "aliases": [
+        "제헌절"
+       ],
+       "answer": "제헌절은 7월 17일입니다.",
+       "quote": "2. 제헌절 7월 17일"
+      },
+      {
+       "key": "광복절",
+       "aliases": [
+        "광복절"
+       ],
+       "answer": "광복절은 8월 15일입니다.",
+       "quote": "3. 광복절 8월 15일"
+      },
+      {
+       "key": "개천절",
+       "aliases": [
+        "개천절"
+       ],
+       "answer": "개천절은 10월 3일입니다.",
+       "quote": "4. 개천절 10월 3일"
+      },
+      {
+       "key": "한글날",
+       "aliases": [
+        "한글날"
+       ],
+       "answer": "한글날은 10월 9일입니다.",
+       "quote": "5. 한글날 10월 9일"
+      },
+      {
+       "key": "국경일 목록",
+       "general": true,
+       "aliases": [
+        "국경일"
+       ],
+       "answer": "국경일은 3·1절, 제헌절, 광복절, 개천절, 한글날입니다.",
+       "quote": "제2조 국경일은 다음 각 호와 같다.\n1. 3ㆍ1절 3월 1일\n2. 제헌절 7월 17일\n3. 광복절 8월 15일\n4. 개천절 10월 3일\n5. 한글날 10월 9일"
+      }
+     ]
     },
     {
-      "law_id": "law-000190",
-      "title": "아동복지법",
-      "status": "pending",
-      "snapshot_id": null,
-      "coverage": null,
-      "source_url": null,
-      "aliases": ["아동복지법"]
+     "article_version_id": "law-001424-art-2-165523-20141230",
+     "validity_id": "law-001424-art-2-165523-20141230-validity-1",
+     "source_document_id": "src-001424-165523-20141230-575260946fd3",
+     "mst": "165523",
+     "source_url": "https://www.law.go.kr/LSW/lsInfoR.do?ancYnChk=0&chrClsCd=010202&efYd=20141230&lsiSeq=165523&urlMode=lsInfoR",
+     "promulgation": "법률 제12915호 (2014-12-30)",
+     "text": "제2조(국경일의 종류) 국경일은 다음 각 호와 같다.\n1. 3·1절: 3월 1일\n2. 제헌절: 7월 17일\n3. 광복절: 8월 15일\n4. 개천절: 10월 3일\n5. 한글날: 10월 9일",
+     "interval": {
+      "effective_start": "2014-12-30",
+      "effective_end": null,
+      "end_status": "OPEN_CONFIRMED"
+     },
+     "facts": [
+      {
+       "key": "3·1절",
+       "aliases": [
+        "3·1절",
+        "3ㆍ1절",
+        "3.1절",
+        "삼일절",
+        "31절"
+       ],
+       "answer": "3·1절은 3월 1일입니다.",
+       "quote": "1. 3·1절: 3월 1일"
+      },
+      {
+       "key": "제헌절",
+       "aliases": [
+        "제헌절"
+       ],
+       "answer": "제헌절은 7월 17일입니다.",
+       "quote": "2. 제헌절: 7월 17일"
+      },
+      {
+       "key": "광복절",
+       "aliases": [
+        "광복절"
+       ],
+       "answer": "광복절은 8월 15일입니다.",
+       "quote": "3. 광복절: 8월 15일"
+      },
+      {
+       "key": "개천절",
+       "aliases": [
+        "개천절"
+       ],
+       "answer": "개천절은 10월 3일입니다.",
+       "quote": "4. 개천절: 10월 3일"
+      },
+      {
+       "key": "한글날",
+       "aliases": [
+        "한글날"
+       ],
+       "answer": "한글날은 10월 9일입니다.",
+       "quote": "5. 한글날: 10월 9일"
+      },
+      {
+       "key": "국경일 목록",
+       "general": true,
+       "aliases": [
+        "국경일"
+       ],
+       "answer": "국경일은 3·1절, 제헌절, 광복절, 개천절, 한글날입니다.",
+       "quote": "제2조(국경일의 종류) 국경일은 다음 각 호와 같다.\n1. 3·1절: 3월 1일\n2. 제헌절: 7월 17일\n3. 광복절: 8월 15일\n4. 개천절: 10월 3일\n5. 한글날: 10월 9일"
+      }
+     ]
     }
-  ],
-  "articles": [
+   ]
+  },
+  {
+   "article_id": "law-000190-art-6",
+   "law_id": "law-000190",
+   "label": "제6조",
+   "topic": "어린이날 및 어린이주간",
+   "keywords": [
+    "어린이 주간",
+    "어린이주간",
+    "어린이날"
+   ],
+   "versions": [
     {
-      "article_id": "law-001424-art-2-2",
-      "law_id": "law-001424",
-      "label": "제2조 제2호",
-      "topic": "제헌절",
-      "keywords": ["제헌절"],
-      "versions": [
-        {
-          "article_version_id": "law-001424-art-2-2-mst72262",
-          "validity_id": "law-001424-art-2-2-mst72262-validity-1",
-          "source_document_id": "src-001424-72262",
-          "mst": "72262",
-          "text": "2. 제헌절 7월 17일",
-          "interval": { "effective_start": "2005-12-29", "effective_end": "2014-12-30", "end_status": "KNOWN" },
-          "mock_answer": "제헌절은 7월 17일입니다."
-        },
-        {
-          "article_version_id": "law-001424-art-2-2-mst165523",
-          "validity_id": "law-001424-art-2-2-mst165523-validity-1",
-          "source_document_id": "src-001424-165523",
-          "mst": "165523",
-          "text": "2. 제헌절: 7월 17일",
-          "interval": { "effective_start": "2014-12-30", "effective_end": null, "end_status": "OPEN_CONFIRMED" },
-          "mock_answer": "제헌절은 7월 17일입니다."
-        }
-      ]
+     "article_version_id": "law-000190-art-6-150719-20140929",
+     "validity_id": "law-000190-art-6-150719-20140929-validity-1",
+     "source_document_id": "src-000190-150719-20140929-963ff0b4fd77",
+     "mst": "150719",
+     "source_url": "https://www.law.go.kr/LSW/lsInfoR.do?ancYnChk=0&chrClsCd=010202&efYd=20140929&lsiSeq=150719&urlMode=lsInfoR",
+     "promulgation": "법률 제12361호 (2014-01-28)",
+     "text": "제6조(어린이날 및 어린이주간) 어린이에 대한 사랑과 보호의 정신을 높임으로써 이들을 옳고 아름답고 슬기로우며 씩씩하게 자라나도록 하기 위하여 매년 5월 5일을 어린이날로 하며, 5월 1일부터 5월 7일까지를 어린이주간으로 한다.",
+     "interval": {
+      "effective_start": "2014-09-29",
+      "effective_end": "2014-11-19",
+      "end_status": "KNOWN"
+     },
+     "facts": [
+      {
+       "key": "어린이날",
+       "aliases": [
+        "어린이날"
+       ],
+       "answer": "어린이날은 5월 5일입니다.",
+       "quote": "매년 5월 5일을 어린이날로"
+      },
+      {
+       "key": "어린이주간",
+       "aliases": [
+        "어린이주간",
+        "어린이 주간"
+       ],
+       "answer": "어린이주간은 5월 1일부터 5월 7일까지입니다.",
+       "quote": "5월 1일부터 5월 7일까지를 어린이주간으로"
+      }
+     ]
     },
     {
-      "article_id": "demo-a-support-cap",
-      "law_id": "demo-a",
-      "label": "지원금 상한",
-      "topic": "지원금 상한",
-      "keywords": ["지원금"],
-      "versions": [
-        {
-          "article_version_id": "demo-a-v1",
-          "validity_id": "demo-validity-1",
-          "source_document_id": "demo-source-1",
-          "mst": null,
-          "text": "지원금의 상한은 100만 원으로 한다.",
-          "interval": { "effective_start": "2022-01-01", "effective_end": "2023-01-01", "end_status": "KNOWN" },
-          "mock_answer": "지원금 상한은 100만 원입니다."
-        },
-        {
-          "article_version_id": "demo-a-v2",
-          "validity_id": "demo-validity-2",
-          "source_document_id": "demo-source-2",
-          "mst": null,
-          "text": "지원금의 상한은 200만 원으로 한다.",
-          "interval": { "effective_start": "2023-01-01", "effective_end": null, "end_status": "OPEN_CONFIRMED" },
-          "mock_answer": "지원금 상한은 200만 원입니다."
-        }
-      ]
+     "article_version_id": "law-000190-art-6-162504-20141119",
+     "validity_id": "law-000190-art-6-162504-20141119-validity-1",
+     "source_document_id": "src-000190-162504-20141119-b493062f492a",
+     "mst": "162504",
+     "source_url": "https://www.law.go.kr/LSW/lsInfoR.do?ancYnChk=0&chrClsCd=010202&efYd=20141119&lsiSeq=162504&urlMode=lsInfoR",
+     "promulgation": "법률 제12844호 (2014-11-19)",
+     "text": "제6조(어린이날 및 어린이주간) 어린이에 대한 사랑과 보호의 정신을 높임으로써 이들을 옳고 아름답고 슬기로우며 씩씩하게 자라나도록 하기 위하여 매년 5월 5일을 어린이날로 하며, 5월 1일부터 5월 7일까지를 어린이주간으로 한다.",
+     "interval": {
+      "effective_start": "2014-11-19",
+      "effective_end": null,
+      "end_status": "OPEN_CONFIRMED"
+     },
+     "facts": [
+      {
+       "key": "어린이날",
+       "aliases": [
+        "어린이날"
+       ],
+       "answer": "어린이날은 5월 5일입니다.",
+       "quote": "매년 5월 5일을 어린이날로"
+      },
+      {
+       "key": "어린이주간",
+       "aliases": [
+        "어린이주간",
+        "어린이 주간"
+       ],
+       "answer": "어린이주간은 5월 1일부터 5월 7일까지입니다.",
+       "quote": "5월 1일부터 5월 7일까지를 어린이주간으로"
+      }
+     ]
     }
-  ]
+   ]
+  },
+  {
+   "article_id": "law-000187-art-14",
+   "law_id": "law-000187",
+   "label": "제14조",
+   "topic": "장애인의 날",
+   "keywords": [
+    "장애인 주간",
+    "장애인의 날",
+    "장애인의날",
+    "장애인 날",
+    "장애인주간"
+   ],
+   "versions": [
+    {
+     "article_version_id": "law-000187-art-14-129346-20130423",
+     "validity_id": "law-000187-art-14-129346-20130423-validity-1",
+     "source_document_id": "src-000187-129346-20130423-6e056137acb6",
+     "mst": "129346",
+     "source_url": "https://www.law.go.kr/LSW/lsInfoR.do?ancYnChk=0&chrClsCd=010202&efYd=20130423&lsiSeq=129346&urlMode=lsInfoR",
+     "promulgation": "법률 제11521호 (2012-10-22)",
+     "text": "제14조(장애인의 날) ①장애인에 대한 국민의 이해를 깊게 하고 장애인의 재활의욕을 높이기 위하여 매년 4월 20일을 장애인의 날로 하며, 장애인의 날부터 1주간을 장애인 주간으로 한다.\n②국가와 지방자치단체는 장애인의 날의 취지에 맞는 행사 등 사업을 하도록 노력하여야 한다.",
+     "interval": {
+      "effective_start": "2013-04-23",
+      "effective_end": "2013-10-31",
+      "end_status": "KNOWN"
+     },
+     "facts": [
+      {
+       "key": "장애인 주간",
+       "aliases": [
+        "장애인 주간",
+        "장애인주간"
+       ],
+       "answer": "장애인 주간은 장애인의 날(4월 20일)부터 1주간입니다.",
+       "quote": "매년 4월 20일을 장애인의 날로 하며, 장애인의 날부터 1주간을 장애인 주간으로"
+      },
+      {
+       "key": "장애인의 날",
+       "aliases": [
+        "장애인의 날",
+        "장애인의날",
+        "장애인 날"
+       ],
+       "answer": "장애인의 날은 4월 20일입니다.",
+       "quote": "매년 4월 20일을 장애인의 날로"
+      }
+     ]
+    },
+    {
+     "article_version_id": "law-000187-art-14-142359-20131031",
+     "validity_id": "law-000187-art-14-142359-20131031-validity-1",
+     "source_document_id": "src-000187-142359-20131031-faad3d8f1a42",
+     "mst": "142359",
+     "source_url": "https://www.law.go.kr/LSW/lsInfoR.do?ancYnChk=0&chrClsCd=010202&efYd=20131031&lsiSeq=142359&urlMode=lsInfoR",
+     "promulgation": "법률 제11977호 (2013-07-30)",
+     "text": "제14조(장애인의 날) ①장애인에 대한 국민의 이해를 깊게 하고 장애인의 재활의욕을 높이기 위하여 매년 4월 20일을 장애인의 날로 하며, 장애인의 날부터 1주간을 장애인 주간으로 한다.\n②국가와 지방자치단체는 장애인의 날의 취지에 맞는 행사 등 사업을 하도록 노력하여야 한다.",
+     "interval": {
+      "effective_start": "2013-10-31",
+      "effective_end": null,
+      "end_status": "OPEN_CONFIRMED"
+     },
+     "facts": [
+      {
+       "key": "장애인 주간",
+       "aliases": [
+        "장애인 주간",
+        "장애인주간"
+       ],
+       "answer": "장애인 주간은 장애인의 날(4월 20일)부터 1주간입니다.",
+       "quote": "매년 4월 20일을 장애인의 날로 하며, 장애인의 날부터 1주간을 장애인 주간으로"
+      },
+      {
+       "key": "장애인의 날",
+       "aliases": [
+        "장애인의 날",
+        "장애인의날",
+        "장애인 날"
+       ],
+       "answer": "장애인의 날은 4월 20일입니다.",
+       "quote": "매년 4월 20일을 장애인의 날로"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "article_id": "demo-a-support-cap",
+   "law_id": "demo-a",
+   "label": "지원금 상한",
+   "topic": "지원금 상한",
+   "keywords": [
+    "지원금"
+   ],
+   "versions": [
+    {
+     "article_version_id": "demo-a-v1",
+     "validity_id": "demo-validity-1",
+     "source_document_id": "demo-source-1",
+     "mst": null,
+     "source_url": null,
+     "text": "지원금의 상한은 100만 원으로 한다.",
+     "interval": {
+      "effective_start": "2022-01-01",
+      "effective_end": "2023-01-01",
+      "end_status": "KNOWN"
+     },
+     "facts": [
+      {
+       "key": "지원금 상한",
+       "aliases": [
+        "지원금"
+       ],
+       "answer": "지원금 상한은 100만 원입니다.",
+       "quote": "지원금의 상한은 100만 원으로 한다."
+      }
+     ]
+    },
+    {
+     "article_version_id": "demo-a-v2",
+     "validity_id": "demo-validity-2",
+     "source_document_id": "demo-source-2",
+     "mst": null,
+     "source_url": null,
+     "text": "지원금의 상한은 200만 원으로 한다.",
+     "interval": {
+      "effective_start": "2023-01-01",
+      "effective_end": null,
+      "end_status": "OPEN_CONFIRMED"
+     },
+     "facts": [
+      {
+       "key": "지원금 상한",
+       "aliases": [
+        "지원금"
+       ],
+       "answer": "지원금 상한은 200만 원입니다.",
+       "quote": "지원금의 상한은 200만 원으로 한다."
+      }
+     ]
+    }
+   ]
+  }
+ ]
 }

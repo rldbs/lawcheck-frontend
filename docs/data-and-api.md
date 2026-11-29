@@ -30,7 +30,17 @@
 | `articles[].versions[]` (`article_version_id`, `validity_id`, `source_document_id`, `text`, `interval`) | `ArticleVersion` (`GET /api/articles/{article_id}/versions`) |
 | `interval` (`effective_start`, `effective_end`, `end_status`) | `EffectiveInterval`. `effective_end`는 그 날을 포함하지 않음 |
 
-`aliases`, `keywords`, `mock_answer`는 서버가 없을 때 판정을 흉내 내려고 넣은 값입니다. 서버로 옮기면 쓰지 않습니다.
+`aliases`, `keywords`, `facts`, `mock_answer`는 서버가 없을 때 판정을 흉내 내려고 넣은 값입니다. 서버로 옮기면 쓰지 않습니다.
+
+### 팀 수집 자료에서 만들기
+
+`scripts/build_laws_from_team.py`가 팀 저장소의 수집 로더(`backend/app/ingestion`의 `national_history`, `law_history`)를 불러 조문별 시행본을 읽습니다.
+
+- **본문·시행일**: 로더 결과(`text`, `valid_from`, `valid_to`, `end_status`)를 그대로 옮깁니다. 원문 URL·MST·공포번호는 manifest에서 가져옵니다.
+- **facts**: 한 조문에 여러 사실이 있는 경우(국경일 다섯 개, 어린이날과 어린이주간)에 씁니다. 각 시행본 본문에서 정규식으로 이름과 날짜를 뽑아 `{aliases, answer, quote}`로 저장합니다. 그래서 1949년 판본에는 한글날 fact가 없고, 그 시점의 한글날 질문은 보류됩니다.
+- **기간**: 팀 데이터의 `coverage_to`, `valid_to`는 그 날을 포함하지 않습니다. 화면용 `coverage.to`는 포함하는 마지막 날로 바꿉니다.
+
+새 법령을 추가할 때는 스크립트의 `LOADERS`와 `FACT_RULES`에 한 줄씩 더합니다.
 
 **법령이나 시행본을 추가하려면** `laws.json`에 항목만 추가하면 됩니다. 법령 선택 목록, 홈의 공개 법령 표, 답할 수 있는 범위, 시행본 비교 탭이 모두 이 파일에서 그려집니다.
 

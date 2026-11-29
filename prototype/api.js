@@ -71,6 +71,14 @@ function createAPI(options) {
     return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
   }
 
+  /* 질문에 나온 이름 중 가장 구체적인(긴) 것을 고르고, 목록형 사실은 마지막에 */
+  function pickFact(facts, q) {
+    if (!facts || !facts.length) return null;
+    const score = (f) => Math.max(0, ...f.aliases.filter((a) => q.includes(a)).map((a) => a.length));
+    const specific = facts.filter((f) => !f.general && score(f) > 0).sort((a, b) => score(b) - score(a));
+    return specific[0] || facts.find((f) => f.general && score(f) > 0) || null;
+  }
+
   function runId() {
     return "mock-" + Math.random().toString(36).slice(2, 10);
   }
@@ -130,6 +138,14 @@ function createAPI(options) {
     const version = article.versions.find((v) => contains(v.interval.effective_start, v.interval.effective_end, date));
     if (!version) return withheld("NO_SUPPORTED_EVIDENCE", law.snapshot_id, date, "EVIDENCE_RESOLUTION");
 
+    // 3-1) 질문이 묻는 사실(예: 제헌절, 어린이날)을 그날 판본에서 찾음
+    const fact = pickFact(version.facts, q);
+    if (version.facts && version.facts.length && !fact) {
+      const elsewhere = article.versions.some((v) => pickFact((v.facts || []).filter((f) => !f.general), q));
+      return withheld(elsewhere ? "NO_SUPPORTED_EVIDENCE" : "QUESTION_REQUIREMENTS_UNRESOLVED", law.snapshot_id, date,
+        elsewhere ? "EVIDENCE_RESOLUTION" : "QUERY_REQUIREMENT_COVERAGE");
+    }
+
     // 4) 공개 가능한 답변
     return {
       run_id: runId(),
@@ -138,7 +154,7 @@ function createAPI(options) {
       interaction: "ANSWER",
       verdict: "PASS",
       release_allowed: true,
-      final_answer: version.mock_answer,
+      final_answer: fact ? fact.answer : version.mock_answer,
       reason_codes: [],
       checks: CHECK_TYPES.map((t) => ({ check_type: t, result: "PASS", method: "RULE" })),
       citations: [{
@@ -146,8 +162,8 @@ function createAPI(options) {
         article_version_id: version.article_version_id,
         validity_id: version.validity_id,
         source_document_id: version.source_document_id,
-        quote: version.text,
-        source_url: law.source_url || undefined,
+        quote: fact ? fact.quote : version.text,
+        source_url: version.source_url || law.source_url || undefined,
         effective_date: version.interval.effective_start,
       }],
       provenance: { snapshot_id: law.snapshot_id },
@@ -196,10 +212,20 @@ function createAPI(options) {
         const i = a.versions.findIndex((v) => v.article_version_id === citation.article_version_id);
         if (i === -1) continue;
         const law = data.laws.find((l) => l.law_id === a.law_id);
-        return { law, article: a, version: a.versions[i], prev: a.versions[i - 1] || null, next: a.versions[i + 1] || null };
+        const version = a.versions[i];
+        const prev = a.versions[i - 1] || null;
+        const next = a.versions[i + 1] || null;
+        // 같은 사실(예: 제헌절)이 이웃 판본에서는 어떤 문구였는지
+        const fact = (version.facts || []).find((f) => f.quote === citation.quote);
+        const sameFact = (v) => (v && fact ? ((v.facts || []).find((f) => f.key === fact.key) || null) : null);
+        return { law, article: a, version, prev, next, fact,
+          prevQuote: prev ? (fact ? (sameFact(prev) || {}).quote || null : prev.text) : null,
+          nextQuote: next ? (fact ? (sameFact(next) || {}).quote || null : next.text) : null,
+          prevAnswer: prev && fact ? (sameFact(prev) || {}).answer || null : null,
+          nextAnswer: next && fact ? (sameFact(next) || {}).answer || null : null };
       }
     }
-    return { law: null, article: null, version: null, prev: null, next: null };
+    return { law: null, article: null, version: null, prev: null, next: null, fact: null, prevQuote: null, nextQuote: null };
   }
 
   return { mode: cfg.mode, ask, laws, articles, describeCitation, ApiError, CHECK_TYPES };
