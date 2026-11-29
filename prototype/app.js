@@ -56,7 +56,7 @@ const Router = (() => {
       if (after) after();
       return;
     }
-    history.pushState({ view: target }, "", "#" + target);
+    try { history.pushState({ view: target }, "", "#" + target); } catch (err) { /* 일부 환경에서는 기록 변경이 막혀 있음 */ }
     if (reduceMotion.matches || !Element.prototype.animate) {
       showInstant(target);
       if (after) after();
@@ -106,14 +106,16 @@ const Router = (() => {
     });
   }
 
-  window.addEventListener("popstate", (e) => {
-    const target = (e.state && e.state.view) || location.hash.slice(1) || "home";
-    if (views.has(target)) showInstant(target);
-  });
+  function fromLocation(e) {
+    const target = (e && e.state && e.state.view) || location.hash.slice(1) || "home";
+    if (views.has(target) && target !== current && !busy) showInstant(target);
+  }
+  window.addEventListener("popstate", fromLocation);
+  window.addEventListener("hashchange", fromLocation);
 
   const initial = location.hash.slice(1);
   showInstant(views.has(initial) ? initial : "home");
-  history.replaceState({ view: current }, "", location.hash || "#home");
+  try { history.replaceState({ view: current }, "", location.hash || "#home"); } catch (err) { /* 무시 */ }
 
   return { go, get current() { return current; } };
 })();
